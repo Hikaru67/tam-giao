@@ -50,13 +50,13 @@ Cập nhật cột Trạng thái tại đây và trong file sprint khi task đ�
 
 | Sprint | TODO | IN_PROGRESS | IN_REVIEW | DONE | BLOCKED |
 |---|---|---|---|---|---|
-| S1 | 0 | 0 | 9 | 0 | 0 |
+| S1 | 0 | 0 | 0 | 9 | 0 |
 | S2 | 0 | 0 | 0 | 8 | 0 |
 | S3 | 0 | 0 | 0 | 7 | 0 |
 | S4 | 0 | 0 | 0 | 7 | 0 |
 | S5 | 0 | 0 | 0 | 7 | 0 |
 | S6 | 0 | 0 | 0 | 7 | 0 |
-| S7 | 1 | 0 | 1 | 7 | 1 |
+| S7 | 0 | 0 | 2 | 7 | 1 |
 
 ## Cách giao task cho subagent
 
