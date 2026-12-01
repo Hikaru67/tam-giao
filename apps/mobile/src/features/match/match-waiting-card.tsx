@@ -6,6 +6,7 @@ import { Avatar, Badge, BottomSheet, Button, Card, Countdown, Text, useToast } f
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { MATCH_COPY } from './copy.js';
+import { StaffNoteCard } from './staff-note-card.js';
 import { useRefreshMatch, useWithdrawMatch } from './use-match.js';
 
 export function MatchWaitingCard({ match }: { match: CurrentMatchDto }) {
@@ -99,6 +100,8 @@ export function MatchWaitingCard({ match }: { match: CurrentMatchDto }) {
           </View>
         </View>
       )}
+
+      <StaffNoteCard note={match.staffNote} />
 
       {isExpired ? (
         <View

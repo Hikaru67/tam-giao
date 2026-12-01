@@ -116,7 +116,7 @@ quyết định nằm cuối nội dung. Thiết kế `g_i_gh_p_i_c_quy_n` mở 
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| mobile, admin | presentation | P1 | 1d | FE-S7-03 | FE-S7-05, FE-S7-07 | TODO |
+| mobile, admin | presentation | P1 | 1d | FE-S7-03 | FE-S7-05, FE-S7-07 | DONE |
 
 **Mục tiêu:** Khối "Chuyên viên mai mối" trong thiết kế là yếu tố tạo niềm tin chính, khác biệt với app quẹt. BE đã có
 sẵn: admin nhập `staffNote` khi đề xuất (`POST /admin/matches`, tối đa `MATCH_STAFF_NOTE_MAX_LENGTH`) và `GET /me/match`

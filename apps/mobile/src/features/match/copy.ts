@@ -30,6 +30,10 @@ export const MATCH_COPY = {
     accept: 'Đồng ý kết nối',
     decline: 'Bỏ qua',
   },
+  staffNote: {
+    title: 'Lời nhắn từ chuyên viên Tâm Giao',
+    subtitle: 'Chuyên viên đã đọc hồ sơ và trò chuyện với cả hai bạn',
+  },
   expired: {
     title: 'Gợi ý đã hết thời gian phản hồi',
     description: 'Chuyên viên đang tìm gợi ý mới phù hợp với bạn.',
