@@ -1,9 +1,49 @@
 import { Outlet, Link, useRouteContext } from '@tanstack/react-router';
-import { Button } from '@tamgiao/ui-web';
+import { Badge, Button, type BadgeTone } from '@tamgiao/ui-web';
 import { SHELL_COPY, ROLE_LABELS } from './copy';
 import { visibleNavItems } from './navigation';
 import { NavIcon } from './nav-icon';
 import { useAdminLogout } from '../features/auth/use-admin-auth';
+import { useDashboardSummaries } from '../features/dashboard/use-summaries';
+
+interface NavBadge {
+  readonly count: number;
+  readonly tone: BadgeTone;
+  readonly label: string;
+}
+
+function formatBadgeCount(count: number): string {
+  return count > 99 ? SHELL_COPY.navBadges.overflow : String(count);
+}
+
+function navBadgeFor(itemId: string, summaries: ReturnType<typeof useDashboardSummaries>): NavBadge | null {
+  if (itemId === 'kyc') {
+    const pending = summaries.kyc.data?.pending;
+    if (!summaries.canReviewKyc || pending === undefined || pending <= 0) return null;
+    return {
+      count: pending,
+      tone: 'primary',
+      label: SHELL_COPY.navBadges.kyc(pending),
+    };
+  }
+
+  if (itemId === 'moderation') {
+    const data = summaries.report.data;
+    if (!summaries.canModerate || data === undefined) return null;
+    const count = data.open + data.inReview;
+    if (count <= 0) return null;
+    const isOverdue = data.overdue > 0;
+    return {
+      count,
+      tone: isOverdue ? 'danger' : 'neutral',
+      label: isOverdue
+        ? SHELL_COPY.navBadges.moderationOverdue(count, data.overdue)
+        : SHELL_COPY.navBadges.moderation(count),
+    };
+  }
+
+  return null;
+}
 
 export function AdminShell() {
   const me = useRouteContext({
@@ -11,6 +51,7 @@ export function AdminShell() {
     select: (c) => c.me,
   });
   const logoutMutation = useAdminLogout();
+  const summaries = useDashboardSummaries(me.permissions);
 
   return (
     <div className="min-h-screen bg-surface flex">
@@ -34,20 +75,30 @@ export function AdminShell() {
 
           {/* Navigation */}
           <nav aria-label={SHELL_COPY.navLabel} className="p-space-sm flex flex-col gap-space-xs">
-            {visibleNavItems(me.permissions).map((item) => (
-              <Link
-                key={item.id}
-                to={item.to}
-                {...(item.to === '/' ? { activeOptions: { exact: true } } : {})}
-                activeProps={{
-                  className: 'bg-primary-fixed text-on-primary-fixed font-semibold',
-                }}
-                className="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-secondary hover:bg-surface-container hover:text-on-surface transition-colors font-medium text-label-md"
-              >
-                <NavIcon name={item.icon} />
-                <span>{item.label}</span>
-              </Link>
-            ))}
+            {visibleNavItems(me.permissions).map((item) => {
+              const badge = navBadgeFor(item.id, summaries);
+              return (
+                <Link
+                  key={item.id}
+                  to={item.to}
+                  {...(item.to === '/' ? { activeOptions: { exact: true } } : {})}
+                  activeProps={{
+                    className: 'bg-primary-fixed text-on-primary-fixed font-semibold',
+                  }}
+                  className="flex items-center justify-between gap-space-sm px-space-md py-space-sm rounded-lg text-secondary hover:bg-surface-container hover:text-on-surface transition-colors font-medium text-label-md"
+                >
+                  <span className="flex items-center gap-space-sm min-w-0">
+                    <NavIcon name={item.icon} />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {badge ? (
+                    <Badge tone={badge.tone} aria-label={badge.label}>
+                      {formatBadgeCount(badge.count)}
+                    </Badge>
+                  ) : null}
+                </Link>
+              );
+            })}
           </nav>
         </div>
       </aside>
