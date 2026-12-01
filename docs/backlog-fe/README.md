@@ -105,7 +105,7 @@ chạy được trên BE local (`pnpm dev` + provider giả) với ảnh chụp/
 | FE-S4 | 0 | 0 | 0 | 8 | 0 |
 | FE-S5 | 0 | 0 | 0 | 7 | 0 |
 | FE-S6 | 0 | 0 | 0 | 4 | 1 |
-| FE-S7 | 8 | 0 | 0 | 0 | 0 |
+| FE-S7 | 0 | 0 | 0 | 8 | 0 |
 
 ## Cách giao task
 
