@@ -148,7 +148,7 @@ trả `staffNote` cho người trong cặp — nhưng mobile chưa hiển thị.
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| admin | presentation | P1 | 1.5d | BE-S8-01 | FE-S7-04, FE-S7-07 | TODO |
+| admin | presentation | P1 | 1.5d | BE-S8-01 | FE-S7-04, FE-S7-07 | DONE |
 
 **Mục tiêu:** Trang Tổng quan hiện chỉ lặp lại 9 mục của menu, không có số nào. Chuyên viên cần biết ngay việc gấp:
 hồ sơ chờ duyệt, báo cáo khẩn sắp quá SLA, gợi ý sắp hết hạn.

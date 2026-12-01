@@ -1,5 +1,6 @@
 import { Link, useRouteContext } from '@tanstack/react-router';
 import { Card } from '@tamgiao/ui-web';
+import { SummaryCards } from '../../features/dashboard/summary-cards';
 import { OVERVIEW_COPY, ROLE_LABELS } from '../../layout/copy';
 import { visibleNavItems } from '../../layout/navigation';
 import { NavIcon } from '../../layout/nav-icon';
@@ -17,6 +18,8 @@ export function OverviewPage() {
           <span className="font-semibold text-on-surface">{ROLE_LABELS[me.role]}</span>.
         </p>
       </div>
+
+      <SummaryCards permissions={me.permissions} />
 
       <div className="flex flex-col gap-space-md">
         <h2 className="text-title-md font-semibold text-on-surface">{OVERVIEW_COPY.sectionsTitle}</h2>
