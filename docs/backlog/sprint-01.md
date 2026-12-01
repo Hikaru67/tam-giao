@@ -14,7 +14,7 @@ và handler xử lý đúng 1 lần (kể cả khi chạy lại).
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| repo | devops | P0 | 1d | — | — | IN_REVIEW |
+| repo | devops | P0 | 1d | — | — | DONE |
 
 **Mục tiêu:** Tạo khung repo để mọi task sau có chỗ đặt code và lệnh kiểm chứng chung.
 
@@ -42,7 +42,7 @@ và handler xử lý đúng 1 lần (kể cả khi chạy lại).
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| repo | devops | P0 | 1d | BE-S1-01 | BE-S1-03, BE-S1-07 | IN_REVIEW |
+| repo | devops | P0 | 1d | BE-S1-01 | BE-S1-03, BE-S1-07 | DONE |
 
 **Mục tiêu:** Dev chạy toàn bộ hạ tầng phụ thuộc bằng 1 lệnh.
 
@@ -68,7 +68,7 @@ và handler xử lý đúng 1 lần (kể cả khi chạy lại).
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| kernel | domain | P0 | 2d | BE-S1-01 | BE-S1-02, BE-S1-07 | IN_REVIEW |
+| kernel | domain | P0 | 2d | BE-S1-01 | BE-S1-02, BE-S1-07 | DONE |
 
 **Mục tiêu:** Cung cấp building block cho mọi module theo Clean Architecture.
 
@@ -96,7 +96,7 @@ và handler xử lý đúng 1 lần (kể cả khi chạy lại).
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| db | infrastructure | P0 | 2d | BE-S1-02, BE-S1-03 | BE-S1-06, BE-S1-09 | IN_REVIEW |
+| db | infrastructure | P0 | 2d | BE-S1-02, BE-S1-03 | BE-S1-06, BE-S1-09 | DONE |
 
 **Mục tiêu:** Chuẩn hoá cách truy cập DB, transaction và ghi domain event an toàn.
 
@@ -123,7 +123,7 @@ và handler xử lý đúng 1 lần (kể cả khi chạy lại).
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| db, worker | infrastructure | P0 | 2d | BE-S1-04 | BE-S1-08 | IN_REVIEW |
+| db, worker | infrastructure | P0 | 2d | BE-S1-04 | BE-S1-08 | DONE |
 
 **Mục tiêu:** Có cơ chế phát event tin cậy và hẹn giờ job (nền cho đếm ngược 24h/14 ngày).
 
@@ -150,7 +150,7 @@ và handler xử lý đúng 1 lần (kể cả khi chạy lại).
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| api | presentation | P0 | 1.5d | BE-S1-02, BE-S1-03 | BE-S1-04, BE-S1-09 | IN_REVIEW |
+| api | presentation | P0 | 1.5d | BE-S1-02, BE-S1-03 | BE-S1-04, BE-S1-09 | DONE |
 
 **Mục tiêu:** Khung HTTP thống nhất để mọi module đăng ký route giống nhau.
 
@@ -177,7 +177,7 @@ và handler xử lý đúng 1 lần (kể cả khi chạy lại).
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| contracts | presentation | P0 | 1d | BE-S1-01 | BE-S1-02, BE-S1-03 | IN_REVIEW |
+| contracts | presentation | P0 | 1d | BE-S1-01 | BE-S1-02, BE-S1-03 | DONE |
 
 **Mục tiêu:** Một nguồn chân lý cho hằng số nghiệp vụ và hợp đồng API giữa BE và FE.
 
@@ -203,7 +203,7 @@ và handler xử lý đúng 1 lần (kể cả khi chạy lại).
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| testing, repo | devops | P0 | 1.5d | BE-S1-04 | BE-S1-05 | IN_REVIEW |
+| testing, repo | devops | P0 | 1.5d | BE-S1-04 | BE-S1-05 | DONE |
 
 **Mục tiêu:** Mọi task có infrastructure đều chạy test với Postgres thật, CI tự động chặn PR lỗi.
 
@@ -230,7 +230,7 @@ và handler xử lý đúng 1 lần (kể cả khi chạy lại).
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| kernel, db | infrastructure | P0 | 1.5d | BE-S1-03 | BE-S1-04, BE-S1-06 | IN_REVIEW |
+| kernel, db | infrastructure | P0 | 1.5d | BE-S1-03 | BE-S1-04, BE-S1-06 | DONE |
 
 **Mục tiêu:** Chuẩn bị mã hoá trường nhạy cảm (CCCD, thu nhập, tài sản) trước khi các module dùng.
 
