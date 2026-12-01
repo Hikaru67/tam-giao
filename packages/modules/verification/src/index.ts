@@ -12,6 +12,7 @@ import type { AuditLogger } from '@tamgiao/module-identity/facade';
 import type { Hono, MiddlewareHandler } from 'hono';
 import { ApproveKyc } from './application/admin/approve-kyc.js';
 import { AssignReviewer } from './application/admin/assign-reviewer.js';
+import { GetKycAdminSummary } from './application/admin/get-kyc-admin-summary.js';
 import { GetKycReviewDetail } from './application/admin/get-kyc-review-detail.js';
 import { GetKycReviewQueue } from './application/admin/get-kyc-review-queue.js';
 import { MarkStepPassed } from './application/admin/mark-step-passed.js';
@@ -140,16 +141,18 @@ export function createVerificationModule(deps: VerificationModuleDeps): Verifica
     }),
   );
 
-  // Duyệt eKYC của admin (BE-S3-04).
+  // Duyệt eKYC của admin (BE-S3-04) + tổng hợp cho tổng quan (BE-S8-01).
   const review = { uow, clock, submissions, auditLogger: deps.auditLogger };
+  const reviewQueue = new DrizzleKycReviewQueue();
   routes.route(
     '/',
     createAdminKycRoutes({
       getQueue: new GetKycReviewQueue({
         uow,
-        queue: new DrizzleKycReviewQueue(),
+        queue: reviewQueue,
         applicants: deps.applicantDirectory,
       }),
+      getSummary: new GetKycAdminSummary({ uow, clock, queue: reviewQueue }),
       getDetail: new GetKycReviewDetail({
         uow,
         submissions,

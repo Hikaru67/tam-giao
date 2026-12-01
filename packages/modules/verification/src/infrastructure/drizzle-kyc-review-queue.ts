@@ -5,6 +5,7 @@ import type {
   KycQueueCursor,
   KycQueueFilter,
   KycQueueRow,
+  KycQueueSummaryRow,
   KycReviewQueue,
 } from '../application/ports/kyc-review-queue.js';
 import { KYC_STATUSES, type KycStatus, type KycSubmissionId } from '../domain/kyc-submission.js';
@@ -29,6 +30,9 @@ const FLAGGED_SQL: SQL = sql`(
 )`;
 
 const isStatus = (v: string): v is KycStatus => (KYC_STATUSES as readonly string[]).includes(v);
+
+const toDate = (v: Date | string | null): Date | null =>
+  v === null ? null : v instanceof Date ? v : new Date(v);
 
 /** Hàng chờ duyệt eKYC (read model) trên `verification.kyc_submissions`; dùng index `(status, submitted_at)`. */
 export class DrizzleKycReviewQueue implements KycReviewQueue {
@@ -74,5 +78,30 @@ export class DrizzleKycReviewQueue implements KycReviewQueue {
         updatedAt: row.updatedAt,
       };
     });
+  }
+
+  async summarize(tx: Tx): Promise<KycQueueSummaryRow> {
+    const [row] = await asDbTx(tx)
+      .select({
+        pending: sql<number>`(count(*) filter (where ${kycSubmissions.status} in ('SUBMITTED', 'UNDER_REVIEW')))::int`,
+        needsMoreInfo: sql<number>`(count(*) filter (where ${kycSubmissions.status} = 'NEEDS_MORE_INFO'))::int`,
+        approved: sql<number>`(count(*) filter (where ${kycSubmissions.status} = 'APPROVED'))::int`,
+        rejected: sql<number>`(count(*) filter (where ${kycSubmissions.status} = 'REJECTED'))::int`,
+        oldestPendingSubmittedAt: sql<
+          Date | string | null
+        >`min(${kycSubmissions.submittedAt}) filter (where ${kycSubmissions.status} in ('SUBMITTED', 'UNDER_REVIEW'))`,
+      })
+      .from(kycSubmissions)
+      .where(ne(kycSubmissions.status, 'DRAFT'));
+    if (row === undefined) {
+      throw new Error('verification.kyc_submissions: summarize không trả dòng nào');
+    }
+    return {
+      pending: row.pending,
+      needsMoreInfo: row.needsMoreInfo,
+      approved: row.approved,
+      rejected: row.rejected,
+      oldestPendingSubmittedAt: toDate(row.oldestPendingSubmittedAt),
+    };
   }
 }

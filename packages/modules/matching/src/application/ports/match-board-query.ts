@@ -25,6 +25,16 @@ export interface MatchBoardFilter {
   readonly statuses: readonly MatchStatus[];
 }
 
+/** Số lượng match mở và số gợi ý sắp hết hạn cho tổng quan admin (BE-S8-01). */
+export interface MatchBoardSummaryRow {
+  readonly offered: number;
+  readonly awaitingResponse: number;
+  readonly dating: number;
+  readonly met: number;
+  /** OFFERED hoặc AWAITING_RESPONSE có `expires_at` trong `(now, expiringBefore]`. */
+  readonly expiringSoon: number;
+}
+
 /** Truy vấn bảng theo dõi cặp (`matching.matches`) — port riêng cho phía đọc, chạy trong `tx` của caller (A5). */
 export interface MatchBoardQuery {
   /**
@@ -37,4 +47,9 @@ export interface MatchBoardQuery {
     cursor: MatchBoardCursor | null,
     limit: number,
   ): Promise<readonly MatchBoardRow[]>;
+  /**
+   * Đếm 4 trạng thái mở và số gợi ý (`OFFERED` | `AWAITING_RESPONSE`) có `now < expires_at <= expiringBefore`
+   * (BE-S8-01).
+   */
+  summarize(tx: Tx, expiringBefore: Date, now: Date): Promise<MatchBoardSummaryRow>;
 }

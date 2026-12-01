@@ -5,6 +5,7 @@ import {
   flaggedMessageQueueResponseSchema,
   problemSchema,
   reportActionResponseSchema,
+  reportAdminSummarySchema,
   reportDetailResponseSchema,
   reportQueueResponseSchema,
   verifyOtpResponseSchema,
@@ -240,6 +241,7 @@ const outboxOf = (eventType: string) =>
 describe('HTTP phân quyền (safety:ban)', () => {
   const routes: [string, string, unknown?][] = [
     ['GET', '/admin/reports'],
+    ['GET', '/admin/reports/summary'],
     ['GET', `/admin/reports/${newId()}`],
     ['POST', `/admin/reports/${newId()}/start-review`],
     ['POST', `/admin/reports/${newId()}/resolve`, { outcome: 'DISMISSED', conclusion: 'x' }],
@@ -385,6 +387,52 @@ describe('Hàng chờ + chi tiết + xử lý báo cáo', () => {
     const allAudit = JSON.stringify(await query('select meta from identity.audit_logs'));
     expect(allAudit).not.toContain('0123456789');
     expect(logLines.join('\n')).not.toContain('0123456789');
+  });
+
+  it('GET /admin/reports/summary: đếm OPEN/IN_REVIEW/urgentOpen/overdue/nextDueAt (không tính đã đóng, không audit)', async () => {
+    const empty = await sup('GET', '/admin/reports/summary');
+    expect(empty.status).toBe(200);
+    expect(reportAdminSummarySchema.parse(await empty.json())).toEqual({
+      open: 0,
+      inReview: 0,
+      urgentOpen: 0,
+      overdue: 0,
+      nextDueAt: null,
+    });
+
+    // Đã đóng quá hạn sớm hơn → bỏ qua.
+    clock.set(addDuration(NOW, { minutes: -15 }));
+    const dismissed = await seedReport({ category: 'HARASSMENT', urgent: true });
+    clock.set(addDuration(NOW, { minutes: -10 }));
+    const resolved = await seedReport({ category: 'MARITAL_FRAUD', urgent: true });
+
+    // Mở & khẩn: due_at = NOW + 30m.
+    clock.set(NOW);
+    const openUrgent = await seedReport({ category: 'FINANCIAL_SCAM', urgent: true });
+    // IN_REVIEW & khẩn: due_at = NOW + 35m.
+    clock.set(addDuration(NOW, { minutes: 5 }));
+    const inReviewUrgent = await seedReport({ category: 'HARASSMENT', urgent: true });
+    // OPEN không khẩn.
+    await seedReport({ category: 'NO_SHOW_DISRESPECT', urgent: false });
+
+    await sup('POST', `/admin/reports/${inReviewUrgent.id}/start-review`);
+    await sup('POST', `/admin/reports/${resolved.id}/resolve`, { outcome: 'RESOLVED', conclusion: 'ok' });
+    await sup('POST', `/admin/reports/${dismissed.id}/resolve`, { outcome: 'DISMISSED', conclusion: 'ok' });
+
+    // Tua tới đúng hạn của openUrgent (NOW + 30m → due_at == now).
+    clock.set(openUrgent.toState().dueAt!);
+    const auditsBefore = (await query('select id from identity.audit_logs')).length;
+
+    const res = await sup('GET', '/admin/reports/summary');
+    expect(res.status).toBe(200);
+    expect(reportAdminSummarySchema.parse(await res.json())).toEqual({
+      open: 2,
+      inReview: 1,
+      urgentOpen: 2,
+      overdue: 1,
+      nextDueAt: openUrgent.toState().dueAt!.toISOString(),
+    });
+    expect(await query('select id from identity.audit_logs')).toHaveLength(auditsBefore);
   });
 });
 

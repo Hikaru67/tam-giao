@@ -32,6 +32,7 @@ import { DrizzleCooldownRepository } from './infrastructure/drizzle-cooldown-rep
 import { DrizzleMatchRepository } from './infrastructure/drizzle-match-repository.js';
 import { DrizzlePairHistoryRepository } from './infrastructure/drizzle-pair-history-repository.js';
 import { GetCurrentMatchForUser } from './application/queries/get-current-match-for-user.js';
+import { GetMatchAdminSummary } from './application/queries/get-match-admin-summary.js';
 import { GetMatchProfile } from './application/queries/get-match-profile.js';
 import { GetMatchesBoard } from './application/queries/get-matches-board.js';
 import { ListCandidates } from './application/queries/list-candidates.js';
@@ -283,6 +284,7 @@ export function createMatchingModule(deps: MatchingModuleDeps): MatchingModule {
       proposeMatch: commands.proposeMatch,
       listCandidates: queries.listCandidates,
       getMatchesBoard: queries.getMatchesBoard,
+      getMatchAdminSummary: queries.getMatchAdminSummary,
       requireAdmin: deps.requireAdmin,
     }),
   );
@@ -370,7 +372,11 @@ export {
   type UserMatchPhase,
 } from './application/queries/match-display-rules.js';
 export type { MatchDisplayDirectory } from './application/queries/match-query-support.js';
-export type { MatchBoardCursor } from './application/ports/match-board-query.js';
+export type { MatchBoardCursor, MatchBoardSummaryRow } from './application/ports/match-board-query.js';
+export type {
+  GetMatchAdminSummary,
+  MatchAdminSummaryView,
+} from './application/queries/get-match-admin-summary.js';
 
 export interface MatchingQueries {
   /** `GET /me/match`. */
@@ -381,6 +387,8 @@ export interface MatchingQueries {
   readonly listCandidates: ListCandidates;
   /** `GET /admin/matches`. */
   readonly getMatchesBoard: GetMatchesBoard;
+  /** `GET /admin/matches/summary` (BE-S8-01). */
+  readonly getMatchAdminSummary: GetMatchAdminSummary;
 }
 
 function createMatchingQueries(
@@ -393,6 +401,7 @@ function createMatchingQueries(
     candidates: new DrizzleCandidateProfileRepository(),
     profiles: deps.profiles,
   };
+  const board = new DrizzleMatchBoardQuery();
   return {
     getCurrentMatch: new GetCurrentMatchForUser(userDeps),
     getMatchProfile: new GetMatchProfile(userDeps),
@@ -403,8 +412,13 @@ function createMatchingQueries(
     }),
     getMatchesBoard: new GetMatchesBoard({
       uow: deps.uow,
-      board: new DrizzleMatchBoardQuery(),
+      board,
       profiles: deps.profiles,
+    }),
+    getMatchAdminSummary: new GetMatchAdminSummary({
+      uow: deps.uow,
+      clock: deps.clock,
+      board,
     }),
   };
 }

@@ -189,3 +189,15 @@ export const kycAdminDecisionResponseSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type KycAdminDecisionResponse = z.infer<typeof kycAdminDecisionResponseSchema>;
+
+/** `GET /admin/kyc/summary` (permission `kyc:review`) — số hồ sơ theo trạng thái cho tổng quan admin (BE-S8-01). */
+export const kycAdminSummarySchema = z.object({
+  /** SUBMITTED + UNDER_REVIEW. */
+  pending: z.number().int().min(0),
+  needsMoreInfo: z.number().int().min(0),
+  approved: z.number().int().min(0),
+  rejected: z.number().int().min(0),
+  /** `submittedAt` của hồ sơ SUBMITTED/UNDER_REVIEW chờ lâu nhất; null khi không có. */
+  oldestPendingSubmittedAt: z.iso.datetime().nullable(),
+});
+export type KycAdminSummaryDto = z.infer<typeof kycAdminSummarySchema>;

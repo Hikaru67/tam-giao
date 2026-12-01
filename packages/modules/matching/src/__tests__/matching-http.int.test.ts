@@ -4,13 +4,14 @@ import {
   currentMatchResponseSchema,
   MATCH_DECLINE_REASON_MAX_LENGTH,
   MATCH_STAFF_NOTE_MAX_LENGTH,
+  matchAdminSummarySchema,
   matchesBoardResponseSchema,
   matchProfileResponseSchema,
   matchResponseResultSchema,
   problemSchema,
   proposeMatchResponseSchema,
 } from '@tamgiao/contracts';
-import { OFFER_TTL_HOURS } from '@tamgiao/contracts/constants';
+import { OFFER_EXPIRY_REMINDER_HOURS, OFFER_TTL_HOURS } from '@tamgiao/contracts/constants';
 import { createDatabase, DrizzleUnitOfWork, type Database } from '@tamgiao/db';
 import {
   createRequireAdmin,
@@ -203,9 +204,15 @@ describe('matching HTTP (Postgres thật)', () => {
     expectProblem(await call('GET', '/me/match'), 401, 'UNAUTHENTICATED');
     expectProblem(await call('POST', '/me/match/accept', { token: 'garbage' }), 401, 'UNAUTHENTICATED');
     expectProblem(await call('GET', '/admin/matches'), 401, 'UNAUTHENTICATED');
+    expectProblem(await call('GET', '/admin/matches/summary'), 401, 'UNAUTHENTICATED');
     expectProblem(await call('POST', '/admin/matches', { body: {} }), 401, 'UNAUTHENTICATED');
     // Token người dùng không dùng được cho route admin.
     expectProblem(await call('GET', '/admin/matches', { token: userToken(newId()) }), 401, 'UNAUTHENTICATED');
+    expectProblem(
+      await call('GET', '/admin/matches/summary', { token: userToken(newId()) }),
+      401,
+      'UNAUTHENTICATED',
+    );
   });
 
   it('admin thiếu permission match:propose → 403 FORBIDDEN', async () => {
@@ -213,6 +220,7 @@ describe('matching HTTP (Postgres thật)', () => {
     const b = await seedUser('female');
     expectProblem(await propose(a, b, {}, reviewerToken), 403, 'FORBIDDEN');
     expectProblem(await call('GET', '/admin/matches', { token: reviewerToken }), 403, 'FORBIDDEN');
+    expectProblem(await call('GET', '/admin/matches/summary', { token: reviewerToken }), 403, 'FORBIDDEN');
     expectProblem(
       await call('GET', `/admin/users/${a}/candidates`, { token: reviewerToken }),
       403,
@@ -451,5 +459,52 @@ describe('matching HTTP (Postgres thật)', () => {
     );
     expect(closed2.items.map((i) => i.matchId)).toEqual([matchIds[1]]);
     expect(closed2.nextCursor).toBeNull();
+  });
+
+  it('GET /admin/matches/summary: trả 200 đúng DTO theo trạng thái mở và ngưỡng hết hạn, không audit', async () => {
+    const empty = await call('GET', '/admin/matches/summary', { token: matchmakerToken });
+    expect(empty.status).toBe(200);
+    expect(matchAdminSummarySchema.parse(empty.json)).toEqual({
+      offered: 0,
+      awaitingResponse: 0,
+      dating: 0,
+      met: 0,
+      expiringSoon: 0,
+    });
+
+    // Match 1: OFFERED sắp hết hạn trong 2h tới.
+    const [a1, b1] = [await seedUser('male'), await seedUser('female')];
+    await propose(a1, b1);
+    // Match 2: AWAITING_RESPONSE (cũng sắp hết hạn khi tua tới hạn của Match 1).
+    const [a2, b2] = [await seedUser('male'), await seedUser('female')];
+    await propose(a2, b2);
+    await call('POST', '/me/match/accept', { token: userToken(a2) });
+    // Match 3: DATING (tạo trước rồi cho cả hai accept trước khi tua).
+    const [a3, b3] = [await seedUser('male'), await seedUser('female')];
+    await propose(a3, b3);
+    await call('POST', '/me/match/accept', { token: userToken(a3) });
+    await call('POST', '/me/match/accept', { token: userToken(b3) });
+    // Match 4: DECLINED (không tính).
+    const [a4, b4] = [await seedUser('male'), await seedUser('female')];
+    await propose(a4, b4);
+    await call('POST', '/me/match/decline', { token: userToken(a4) });
+
+    // Tua clock tới đúng OFFER_TTL_HOURS - OFFER_EXPIRY_REMINDER_HOURS sau lúc propose → Match 1 & 2 còn đúng 2h.
+    clock.advance({ hours: OFFER_TTL_HOURS - OFFER_EXPIRY_REMINDER_HOURS });
+    // Match 5: OFFERED mới tạo tại thời điểm hiện tại (còn 24h → không vào expiringSoon).
+    const [a5, b5] = [await seedUser('male'), await seedUser('female')];
+    await propose(a5, b5);
+
+    const auditsBefore = auditLogger.entries.length;
+    const res = await call('GET', '/admin/matches/summary', { token: matchmakerToken });
+    expect(res.status).toBe(200);
+    expect(matchAdminSummarySchema.parse(res.json)).toEqual({
+      offered: 2,
+      awaitingResponse: 1,
+      dating: 1,
+      met: 0,
+      expiringSoon: 2,
+    });
+    expect(auditLogger.entries).toHaveLength(auditsBefore);
   });
 });

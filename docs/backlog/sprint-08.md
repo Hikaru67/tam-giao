@@ -12,7 +12,7 @@
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| verification, matching, safety | application, infrastructure, presentation | P1 | 1.5d | Sprint 7 | — | TODO |
+| verification, matching, safety | application, infrastructure, presentation | P1 | 1.5d | Sprint 7 | — | DONE |
 
 **Mục tiêu:** Trang Tổng quan admin hiện không có số nào; hàng chờ eKYC không có số đếm theo trạng thái (danh sách chỉ
 trả `nextCursor`, không có `total`). FE-S7-05 và FE-S7-07 cần số liệu để chuyên viên biết việc gấp.

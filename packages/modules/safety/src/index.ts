@@ -7,6 +7,7 @@ import type { MessagingFacade } from '@tamgiao/module-messaging/facade';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { BanUser } from './application/admin/ban-user.js';
 import { GetFlaggedMessage, ListFlaggedMessages } from './application/admin/flagged-messages.js';
+import { GetReportAdminSummary } from './application/admin/get-report-admin-summary.js';
 import { GetReportDetail } from './application/admin/get-report-detail.js';
 import { GetReportQueue } from './application/admin/get-report-queue.js';
 import { ResolveReport, StartReportReview } from './application/admin/report-actions.js';
@@ -95,10 +96,12 @@ export function createSafetyModule(deps: SafetyModuleDeps): SafetyModule {
 
   const routes = new Hono<AppEnv>();
   routes.route('/', createReportRoutes({ fileReport, requireUser: deps.requireUser }));
+  const reportQueue = new DrizzleReportQueue();
   routes.route(
     '/',
     createModerationAdminRoutes({
-      getReportQueue: new GetReportQueue({ uow, clock, queue: new DrizzleReportQueue() }),
+      getReportQueue: new GetReportQueue({ uow, clock, queue: reportQueue }),
+      getReportAdminSummary: new GetReportAdminSummary({ uow, clock, queue: reportQueue }),
       getReportDetail: new GetReportDetail({ uow, clock, reports, auditLogger, storage: deps.storage }),
       startReportReview: commands.startReportReview,
       resolveReport: commands.resolveReport,
