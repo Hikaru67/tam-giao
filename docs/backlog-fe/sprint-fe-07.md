@@ -17,7 +17,7 @@ cần xác nhận lại bằng ảnh chụp trên máy thật ở FE-S7-08).
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| mobile | presentation | P0 | 2d | FE-S6 | FE-S7-02, FE-S7-03, FE-S7-06, FE-S7-08 | TODO |
+| mobile | presentation | P0 | 2d | FE-S6 | FE-S7-02, FE-S7-03, FE-S7-06, FE-S7-08 | DONE |
 
 **Mục tiêu:** Hiện `(main)` chỉ là một `Stack`; màn chủ chỉ có nút sang Hộp thư và Cài đặt. Trung tâm an toàn chỉ vào
 được từ màn chat, voucher và lịch hẹn chỉ vào được qua card theo ngữ cảnh. Người dùng đang đi hẹn gặp sự cố phải mở chat

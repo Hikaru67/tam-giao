@@ -8,7 +8,12 @@ export default function MainLayout() {
 
   return (
     <ChatClientProvider client={client}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="home" options={{ animation: 'none' }} />
+        <Stack.Screen name="dates/index" options={{ animation: 'none' }} />
+        <Stack.Screen name="inbox/index" options={{ animation: 'none' }} />
+        <Stack.Screen name="settings" options={{ animation: 'none' }} />
+      </Stack>
     </ChatClientProvider>
   );
 }
