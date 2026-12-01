@@ -85,7 +85,7 @@ cập nhật Playwright partner FE-S6-02.
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| mobile | presentation | P1 | 1.5d | FE-S4-01 | FE-S7-01, FE-S7-02, FE-S7-06, FE-S7-08 | TODO |
+| mobile | presentation | P1 | 1.5d | FE-S4-01 | FE-S7-01, FE-S7-02, FE-S7-06, FE-S7-08 | DONE |
 
 **Mục tiêu:** Màn quan trọng nhất của sản phẩm đang xếp đếm ngược + các dòng lưu ý trước, ảnh nhỏ cuộn ngang sau; nút
 quyết định nằm cuối nội dung. Thiết kế `g_i_gh_p_i_c_quy_n` mở đầu bằng ảnh lớn có tên, tuổi đè lên ảnh.

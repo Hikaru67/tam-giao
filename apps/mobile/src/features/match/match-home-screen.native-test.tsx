@@ -1,6 +1,7 @@
 import { createApiClient, createMemoryTokenStore, messageFor } from '@tamgiao/api-client';
+import { OFFER_TTL_HOURS, RESPONSE_TTL_HOURS } from '@tamgiao/contracts/constants';
 import type { CurrentMatchDto, MatchProfileResponse } from '@tamgiao/contracts/matching';
-import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import {
   createFakeFetch,
   createProblemBody,
@@ -545,7 +546,7 @@ describe('MatchHomeScreen (FE-S4-01)', () => {
     await screen.unmount();
   });
 
-  it('k. bio null + interests rỗng → không có tiêu đề hai khối đó; ảnh rỗng → noPhoto', async () => {
+  it('k. bio null + interests rỗng → không có tiêu đề hai khối đó; ảnh rỗng → noPhoto và vẫn hiện tên/tuổi (AC4)', async () => {
     matchBody = { match: buildCurrentMatch() };
     profileBody = buildMatchProfile({
       counterpart: {
@@ -559,11 +560,131 @@ describe('MatchHomeScreen (FE-S4-01)', () => {
     const screen = await setupScreen();
 
     await waitFor(() => {
+      expect(screen.getByTestId('match-no-photo')).toBeTruthy();
       expect(screen.getByText(MATCH_COPY.offer.noPhoto)).toBeTruthy();
+      expect(screen.getByText('Minh Trang, 28')).toBeTruthy();
+      expect(screen.getByText('TP. Hồ Chí Minh')).toBeTruthy();
+      expect(screen.getByText('Trưởng nhóm Kiểm toán')).toBeTruthy();
     });
 
+    expect(screen.queryByTestId('match-photo-dots')).toBeNull();
     expect(screen.queryByText(MATCH_COPY.offer.bioTitle)).toBeNull();
     expect(screen.queryByText(MATCH_COPY.offer.interestsTitle)).toBeNull();
     await screen.unmount();
+  });
+
+  it('l. FE-S7-03: 2 ảnh → hiện ảnh đầu, tên/tuổi, match-photo-dots (vuốt đổi chỉ số); thanh hành động cố định ngoài ScrollView', async () => {
+    const expiresAt = new Date(Date.now() + 3600_000).toISOString();
+    matchBody = { match: buildCurrentMatch({ expiresAt }) };
+    profileBody = buildMatchProfile({
+      expiresAt,
+      counterpart: {
+        ...buildMatchProfile().counterpart,
+        photos: [
+          { url: 'https://example.com/photo1.jpg', expiresAt },
+          { url: 'https://example.com/photo2.jpg', expiresAt },
+        ],
+      },
+    });
+
+    const screen = await setupScreen();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('match-photo-0')).toBeTruthy();
+      expect(screen.getByLabelText(MATCH_COPY.offer.photoLabel('Minh Trang', 1, 2))).toBeTruthy();
+      expect(screen.getByText('Minh Trang, 28')).toBeTruthy();
+      expect(screen.getByTestId('match-photo-dots')).toBeTruthy();
+    });
+
+    expect(screen.getByTestId('match-photo-dots').props.accessibilityLabel).toBe(
+      MATCH_COPY.offer.photoDots(1, 2),
+    );
+
+    // Thanh hành động nằm ngoài ScrollView (cố định đáy màn — AC2)
+    const scroll = screen.getByTestId('match-scroll');
+    expect(within(scroll).getByTestId('match-offer-progress')).toBeTruthy();
+    expect(within(scroll).getByTestId('match-hero-card')).toBeTruthy();
+    expect(within(scroll).getByTestId('match-view-profile')).toBeTruthy();
+    expect(within(scroll).queryByTestId('match-accept')).toBeNull();
+    expect(within(scroll).queryByTestId('match-decline')).toBeNull();
+
+    const actions = screen.getByTestId('match-offer-actions');
+    expect(within(actions).getByTestId('match-accept')).toBeTruthy();
+    expect(within(actions).getByTestId('match-decline')).toBeTruthy();
+
+    // Vuốt sang ảnh 2 → cập nhật nhãn chấm chỉ số ảnh
+    const carousel = screen.getByTestId('match-photo-carousel');
+    await act(async () => {
+      await fireEvent(carousel, 'momentumScrollEnd', {
+        nativeEvent: {
+          contentOffset: { x: 375 },
+          layoutMeasurement: { width: 375 },
+        },
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('match-photo-dots').props.accessibilityLabel).toBe(
+        MATCH_COPY.offer.photoDots(2, 2),
+      );
+    });
+
+    await screen.unmount();
+  });
+
+  it('m. FE-S7-03: thanh tiến trình đếm ngược với offeredAt = now - 12h, expiresAt = now + 12h → now = 50; COUNTERPART_ACCEPTED dùng RESPONSE_TTL_HOURS', async () => {
+    const halfOfferHours = OFFER_TTL_HOURS / 2;
+    const now = Date.now();
+    const offeredAt = new Date(now - halfOfferHours * 3_600_000).toISOString();
+    const expiresAt = new Date(now + halfOfferHours * 3_600_000).toISOString();
+
+    matchBody = { match: buildCurrentMatch({ offeredAt, expiresAt }) };
+    profileBody = buildMatchProfile({ expiresAt });
+
+    const screen1 = await setupScreen();
+
+    await waitFor(() => {
+      expect(screen1.getByTestId('match-offer-progress')).toBeTruthy();
+    });
+
+    expect(screen1.getByTestId('match-offer-progress').props.accessibilityValue).toEqual({
+      min: 0,
+      max: 100,
+      now: 50,
+    });
+
+    await screen1.unmount();
+
+    // COUNTERPART_ACCEPTED dùng RESPONSE_TTL_HOURS bất kể offeredAt cũ hơn
+    const halfResponseHours = RESPONSE_TTL_HOURS / 2;
+    const oldOfferedAt = new Date(now - 36 * 3_600_000).toISOString();
+    const responseExpiresAt = new Date(now + halfResponseHours * 3_600_000).toISOString();
+    matchBody = {
+      match: buildCurrentMatch({
+        phase: 'COUNTERPART_ACCEPTED',
+        status: 'AWAITING_RESPONSE',
+        offeredAt: oldOfferedAt,
+        expiresAt: responseExpiresAt,
+      }),
+    };
+    profileBody = buildMatchProfile({
+      phase: 'COUNTERPART_ACCEPTED',
+      status: 'AWAITING_RESPONSE',
+      expiresAt: responseExpiresAt,
+    });
+
+    const screen2 = await setupScreen();
+
+    await waitFor(() => {
+      expect(screen2.getByTestId('match-offer-progress')).toBeTruthy();
+    });
+
+    expect(screen2.getByTestId('match-offer-progress').props.accessibilityValue).toEqual({
+      min: 0,
+      max: 100,
+      now: 50,
+    });
+
+    await screen2.unmount();
   });
 });
