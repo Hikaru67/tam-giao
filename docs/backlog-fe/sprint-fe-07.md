@@ -52,7 +52,7 @@ nhật flow Maestro FE-S6-01 nếu đổi đường đi.
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| admin, partner | presentation | P0 | 1.5d | FE-S5-05, FE-S5-06 | FE-S7-01, FE-S7-03, FE-S7-06, FE-S7-08 | TODO |
+| admin, partner | presentation | P0 | 1.5d | FE-S5-05, FE-S5-06 | FE-S7-01, FE-S7-03, FE-S7-06, FE-S7-08 | DONE |
 
 **Mục tiêu:** Lần đăng nhập đầu, partner PWA bắt nhân viên gõ mã nhân viên dạng UUID (36 ký tự) — nhân viên quán gần như
 chắc chắn gõ sai. Cho phép ghép thiết bị một lần bằng QR, sau đó chỉ cần PIN.

@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { isApiError, messageFor } from '@tamgiao/api-client';
+import { parseStaffPairingCode } from '@tamgiao/contracts/billing';
 import { Button, TextField, Badge, Card } from '@tamgiao/ui-web';
-import { LOGIN_COPY } from './copy';
+import { useQrCamera } from '../scan/use-qr-camera';
+import { LOGIN_COPY, SCAN_COPY } from './copy';
 import { getOrCreateDeviceId } from './device-id';
 import {
   getRememberedStaffId,
@@ -15,6 +17,7 @@ import { usePartnerLogin } from './use-partner-auth';
 
 type FormField = 'staffId' | 'pin';
 type FormErrors = Partial<Record<FormField, string>>;
+type CameraIssue = 'denied' | 'unavailable' | null;
 
 function withoutError(errors: FormErrors, field: FormField): FormErrors {
   const next = { ...errors };
@@ -33,22 +36,75 @@ export function LoginPage() {
   const [rememberedStaffId, setRememberedStaffIdState] = useState<string | null>(() =>
     getRememberedStaffId(),
   );
+  const [pairedStaffId, setPairedStaffId] = useState<string | null>(null);
   const [staffId, setStaffId] = useState<string>(() => rememberedStaffId ?? '');
   const [pin, setPin] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
 
+  const [scanning, setScanning] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [pairingError, setPairingError] = useState<string | null>(null);
+  const [cameraIssue, setCameraIssue] = useState<CameraIssue>(null);
+
+  const activeStaffId = rememberedStaffId ?? pairedStaffId;
+  const activeNotice = rememberedStaffId ? LOGIN_COPY.rememberedStaffNotice : LOGIN_COPY.pairedStaffNotice;
+
+  function handlePairingDecode(code: string) {
+    const parsed = parseStaffPairingCode(code);
+    if (!parsed) {
+      setPairingError(LOGIN_COPY.errors.pairingInvalid);
+      return;
+    }
+
+    setPairingError(null);
+    setCameraIssue(null);
+    setScanning(false);
+    setPairedStaffId(parsed);
+    setStaffId(parsed);
+    setErrors((prev) => withoutError(prev, 'staffId'));
+  }
+
+  const {
+    videoRef,
+    status: cameraStatus,
+    retry: retryCamera,
+  } = useQrCamera({
+    enabled: scanning,
+    onDecode: handlePairingDecode,
+  });
+
+  useEffect(() => {
+    if (!scanning) return;
+    if (cameraStatus === 'denied' || cameraStatus === 'unavailable') {
+      setCameraIssue(cameraStatus);
+      setScanning(false);
+      setManualOpen(true);
+    }
+  }, [scanning, cameraStatus]);
+
+  useEffect(() => {
+    if (pairedStaffId) {
+      document.getElementById('partner-pin')?.focus();
+    }
+  }, [pairedStaffId]);
+
   function handleChangeStaffId() {
     clearRememberedStaffId();
     setRememberedStaffIdState(null);
+    setPairedStaffId(null);
     setStaffId('');
     setPin('');
     setErrors({});
+    setScanning(false);
+    setManualOpen(false);
+    setPairingError(null);
+    setCameraIssue(null);
   }
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    const currentStaffId = rememberedStaffId ?? staffId;
+    const currentStaffId = activeStaffId ?? staffId;
     const normalizedId = normalizeStaffId(currentStaffId);
     const newErrors: FormErrors = {};
 
@@ -66,6 +122,10 @@ export function LoginPage() {
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
+      if (newErrors.staffId && !activeStaffId) {
+        setScanning(false);
+        setManualOpen(true);
+      }
       return;
     }
 
@@ -146,12 +206,10 @@ export function LoginPage() {
             ) : null}
 
             <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-space-md">
-              {rememberedStaffId ? (
+              {activeStaffId ? (
                 <div className="p-space-md rounded-xl bg-surface-container-low border border-surface-container-high flex flex-col gap-space-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-label-sm font-semibold text-primary">
-                      {LOGIN_COPY.rememberedStaffNotice}
-                    </span>
+                    <span className="text-label-sm font-semibold text-primary">{activeNotice}</span>
                     <button
                       type="button"
                       onClick={handleChangeStaffId}
@@ -161,23 +219,120 @@ export function LoginPage() {
                     </button>
                   </div>
                   <span className="text-body-md font-mono text-on-surface break-all select-all">
-                    {rememberedStaffId}
+                    {activeStaffId}
                   </span>
                 </div>
+              ) : scanning ? (
+                <div
+                  data-testid="pairing-scanner"
+                  className="flex flex-col gap-space-sm p-space-md rounded-xl bg-surface-container-low border border-surface-container-high"
+                >
+                  <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-on-surface flex items-center justify-center">
+                    <video
+                      ref={videoRef}
+                      playsInline
+                      muted
+                      autoPlay
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+
+                    <div className="relative z-10 w-4/5 h-4/5 border-2 border-primary-fixed rounded-xl pointer-events-none" />
+
+                    {cameraStatus === 'starting' ? (
+                      <div className="absolute inset-0 z-20 bg-on-surface/70 flex flex-col items-center justify-center text-surface gap-space-sm p-space-md text-center">
+                        <span className="inline-block h-8 w-8 animate-spin rounded-full border-3 border-current border-t-transparent" />
+                        <span className="text-body-md font-medium">{SCAN_COPY.scanner.starting}</span>
+                      </div>
+                    ) : null}
+
+                    {cameraStatus === 'error' ? (
+                      <div className="absolute inset-0 z-20 bg-on-surface/90 flex flex-col items-center justify-center text-surface gap-space-md p-space-md text-center">
+                        <p className="text-body-md text-error-container">{SCAN_COPY.scanner.error}</p>
+                        <Button type="button" variant="secondary" size="md" onClick={retryCamera}>
+                          {SCAN_COPY.scanner.retryCamera}
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <p className="text-body-sm text-secondary text-center">{LOGIN_COPY.scannerHint}</p>
+
+                  {pairingError ? (
+                    <p
+                      role="alert"
+                      className="p-space-sm rounded-md bg-error-container text-on-error-container text-body-sm text-center"
+                    >
+                      {pairingError}
+                    </p>
+                  ) : null}
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="md"
+                    fullWidth
+                    onClick={() => {
+                      setScanning(false);
+                      setPairingError(null);
+                    }}
+                  >
+                    {LOGIN_COPY.scannerCancel}
+                  </Button>
+                </div>
               ) : (
-                <TextField
-                  id="partner-staff-id"
-                  type="text"
-                  autoComplete="username"
-                  label={LOGIN_COPY.staffIdLabel}
-                  placeholder={LOGIN_COPY.staffIdPlaceholder}
-                  value={staffId}
-                  onChange={(e) => {
-                    setStaffId(e.target.value);
-                    if (errors.staffId) setErrors((prev) => withoutError(prev, 'staffId'));
-                  }}
-                  {...errorProp(errors.staffId)}
-                />
+                <div className="flex flex-col gap-space-sm">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="lg"
+                    fullWidth
+                    data-testid="pairing-scan-button"
+                    onClick={() => {
+                      setCameraIssue(null);
+                      setPairingError(null);
+                      setErrors((prev) => withoutError(prev, 'staffId'));
+                      setScanning(true);
+                    }}
+                  >
+                    {LOGIN_COPY.pairingScanButton}
+                  </Button>
+
+                  {cameraIssue ? (
+                    <div
+                      role="alert"
+                      className="p-space-md rounded-xl bg-surface-container-low text-secondary text-body-sm"
+                    >
+                      {cameraIssue === 'denied' ? LOGIN_COPY.cameraDenied : LOGIN_COPY.cameraUnavailable}
+                    </div>
+                  ) : null}
+
+                  {manualOpen ? (
+                    <TextField
+                      id="partner-staff-id"
+                      type="text"
+                      autoComplete="username"
+                      label={LOGIN_COPY.staffIdLabel}
+                      placeholder={LOGIN_COPY.staffIdPlaceholder}
+                      value={staffId}
+                      onChange={(e) => {
+                        setStaffId(e.target.value);
+                        if (errors.staffId) setErrors((prev) => withoutError(prev, 'staffId'));
+                      }}
+                      {...errorProp(errors.staffId)}
+                    />
+                  ) : (
+                    <div className="flex justify-center">
+                      <button
+                        type="button"
+                        data-testid="manual-staff-id-toggle"
+                        onClick={() => setManualOpen(true)}
+                        className="text-label-md font-medium text-primary hover:underline cursor-pointer"
+                      >
+                        {LOGIN_COPY.manualToggle}
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
 
               <TextField

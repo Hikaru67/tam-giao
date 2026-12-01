@@ -10,9 +10,18 @@ export const LOGIN_COPY = {
   title: 'Đăng nhập nhân viên',
   description: 'Nhập mã định danh nhân viên và mã PIN 6 số để bắt đầu ca làm việc.',
   staffIdLabel: 'Mã nhân viên',
-  staffIdPlaceholder: 'Nhập mã UUID nhân viên (vd: 01890a5d-...)',
+  staffIdPlaceholder: 'Dán mã nhân viên do quản trị viên cấp',
+  pairingScanButton: 'Quét mã ghép thiết bị',
+  manualToggle: 'Nhập mã thủ công',
+  scannerHint: 'Đưa camera vào mã QR ghép thiết bị trên màn hình quản trị viên',
+  scannerCancel: 'Huỷ',
   rememberedStaffNotice: 'Nhân viên đã ghi nhớ trên thiết bị này',
+  pairedStaffNotice: 'Đã ghép mã nhân viên từ QR',
   changeStaffId: 'Đổi mã nhân viên',
+  cameraDenied:
+    'Ứng dụng chưa được cấp quyền truy cập camera. Vui lòng cấp quyền trong cài đặt trình duyệt hoặc nhập mã nhân viên thủ công bên dưới.',
+  cameraUnavailable:
+    'Không tìm thấy thiết bị camera trên máy này. Vui lòng nhập mã nhân viên thủ công bên dưới.',
   pinLabel: 'Mã PIN',
   pinHint: 'Nhập đúng 6 chữ số bí mật của bạn',
   submit: 'Đăng nhập',
@@ -22,6 +31,7 @@ export const LOGIN_COPY = {
   errors: {
     staffIdRequired: 'Vui lòng nhập mã nhân viên.',
     staffIdInvalid: 'Mã nhân viên phải là định dạng UUID hợp lệ.',
+    pairingInvalid: 'Mã QR không phải mã ghép thiết bị nhân viên hợp lệ.',
     pinRequired: 'Vui lòng nhập mã PIN.',
     pinInvalid: 'Mã PIN phải bao gồm đúng 6 chữ số.',
   },
