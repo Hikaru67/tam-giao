@@ -45,6 +45,7 @@ export function ProposeForm({
         </label>
         <textarea
           id="staff-note-input"
+          aria-describedby="staff-note-hint"
           value={staffNote}
           maxLength={MATCH_STAFF_NOTE_MAX_LENGTH}
           disabled={disabled || isSubmitting}
@@ -53,8 +54,11 @@ export function ProposeForm({
           rows={3}
           className="w-full px-space-md py-space-xs rounded-md bg-surface-container-lowest text-on-surface text-body-md border border-outline-variant hover:border-outline focus:border-primary outline-none resize-none transition-colors"
         />
-        <div className="flex justify-end">
-          <span className="text-body-sm text-secondary">
+        <div className="flex justify-between items-start gap-space-md">
+          <p id="staff-note-hint" className="text-body-sm text-tertiary">
+            {MATCHING_COPY.propose.staffNoteVisibilityHint}
+          </p>
+          <span className="text-body-sm text-secondary shrink-0">
             {MATCHING_COPY.propose.staffNoteCounter(staffNote.length, MATCH_STAFF_NOTE_MAX_LENGTH)}
           </span>
         </div>

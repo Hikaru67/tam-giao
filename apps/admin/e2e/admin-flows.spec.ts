@@ -120,6 +120,7 @@ test.describe('admin: TOTP login → eKYC → match → report', () => {
     await candidateGroup.getByRole('radio', { name: seed.matchUserB.fullName }).check();
 
     await expect(page.getByRole('heading', { name: MATCHING_COPY.propose.comparisonSection })).toBeVisible();
+    await expect(page.getByText(MATCHING_COPY.propose.staffNoteVisibilityHint)).toBeVisible();
     await page.getByLabel(MATCHING_COPY.propose.staffNoteLabel).fill('E2E FE-S6-02');
     await page.getByRole('button', { name: MATCHING_COPY.propose.submitButton, exact: true }).click();
 

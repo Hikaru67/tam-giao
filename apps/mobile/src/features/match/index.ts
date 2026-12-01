@@ -5,4 +5,5 @@ export * from './match-offer-card.js';
 export * from './match-offer-actions.js';
 export * from './match-waiting-card.js';
 export * from './match-dating-card.js';
+export * from './staff-note-card.js';
 export * from './match-home-screen.js';

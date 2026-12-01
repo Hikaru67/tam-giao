@@ -656,4 +656,28 @@ describe('Matching Page & Propose Flows', () => {
     });
     expect(screen.queryByText(MATCHING_COPY.board.copiedUserId)).toBeNull();
   });
+
+  it('k. propose FE-S7-04: ô lời nhắn hiển thị nhãn, placeholder và dòng chú thích staffNoteVisibilityHint', async () => {
+    server.use(
+      http.get(`${TEST_API_URL}/admin/matches`, () => {
+        return HttpResponse.json({ items: [], nextCursor: null });
+      }),
+      http.get(`${TEST_API_URL}/admin/users/:id/candidates`, () => {
+        return HttpResponse.json({
+          items: [makeCandidate()],
+        });
+      }),
+    );
+
+    await renderApp(`/matching/propose?userId=${USER_A_ID}`, { token: 'valid-token' });
+
+    const candidateRadio = await screen.findByRole('radio', { name: /Trần Thị B/i });
+    fireEvent.click(candidateRadio);
+
+    expect(await screen.findByRole('heading', { name: MATCHING_COPY.propose.staffNoteSection })).toBeTruthy();
+
+    const noteInput = screen.getByLabelText(MATCHING_COPY.propose.staffNoteLabel);
+    expect(noteInput.getAttribute('placeholder')).toBe(MATCHING_COPY.propose.staffNotePlaceholder);
+    expect(screen.getByText(MATCHING_COPY.propose.staffNoteVisibilityHint)).toBeTruthy();
+  });
 });

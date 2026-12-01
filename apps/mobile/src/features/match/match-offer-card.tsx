@@ -14,11 +14,12 @@ import {
 } from 'react-native';
 import { PROFILE_COPY } from '../profile/copy.js';
 import { MATCH_COPY } from './copy.js';
+import { StaffNoteCard } from './staff-note-card.js';
 import type { MatchOfferController } from './use-match-offer.js';
 
 /**
  * Nội dung cuộn của màn gợi ý ghép đôi:
- * khung đếm ngược gọn + tiến trình → khối hết hạn → ảnh lớn 4:5 kèm tên/tuổi → học vấn/tự bạch/sở thích/xem hồ sơ.
+ * khung đếm ngược gọn + tiến trình → khối hết hạn → ảnh lớn 4:5 kèm tên/tuổi → lời nhắn chuyên viên → học vấn/tự bạch/sở thích/xem hồ sơ.
  */
 export function MatchOfferCard({ offer }: { offer: MatchOfferController }) {
   const router = useRouter();
@@ -211,6 +212,8 @@ export function MatchOfferCard({ offer }: { offer: MatchOfferController }) {
               </Text>
             </View>
           </View>
+
+          <StaffNoteCard note={match.staffNote} />
 
           {/* d. Học vấn, tự bạch, sở thích */}
           <Card className="p-space-md gap-space-md bg-surface-container-lowest">

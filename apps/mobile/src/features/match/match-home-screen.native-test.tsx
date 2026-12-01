@@ -200,7 +200,7 @@ describe('MatchHomeScreen (FE-S4-01)', () => {
     declineBody = null;
   });
 
-  it('a. OFFERED (NEEDS_MY_RESPONSE): hiện displayName+age, nghề, học vấn, bio, sở thích; KHÔNG có text số điểm/%, staffNote, commonPoints; không có từ cấm', async () => {
+  it('a. OFFERED (NEEDS_MY_RESPONSE): hiện displayName+age, nghề, học vấn, bio, sở thích, staffNote; KHÔNG có text số điểm/%, commonPoints; không có từ cấm', async () => {
     const screen = await setupScreen();
 
     await waitFor(() => {
@@ -211,11 +211,12 @@ describe('MatchHomeScreen (FE-S4-01)', () => {
       expect(screen.getByText('"Yêu thích đọc sách và cắm trại"')).toBeTruthy();
       expect(screen.getByText('Cà phê sách')).toBeTruthy();
       expect(screen.getByText('Nấu ăn')).toBeTruthy();
+      expect(screen.getByTestId('match-staff-note')).toBeTruthy();
+      expect(screen.getByText('Ghi chú bí mật')).toBeTruthy();
     });
 
-    // KHÔNG hiển thị số điểm/%, staffNote, commonPoints
+    // KHÔNG hiển thị số điểm/%, commonPoints
     expect(screen.queryByText(/94%|96%|95%|91%/)).toBeNull();
-    expect(screen.queryByText('Ghi chú bí mật')).toBeNull();
     expect(screen.queryByText('SAME_CITY')).toBeNull();
 
     // KHÔNG chứa từ ngữ nhạy cảm cấm theo FE-D5/FE-D6
@@ -686,5 +687,48 @@ describe('MatchHomeScreen (FE-S4-01)', () => {
     });
 
     await screen2.unmount();
+  });
+
+  it('n. FE-S7-04: staffNote có nội dung → hiện match-staff-note với tiêu đề/phụ đề/nội dung giữ xuống dòng; staffNote null hoặc chỉ khoảng trắng → không hiện', async () => {
+    const noteText = 'Hai bạn đều thích đọc sách.\nChuyên viên tin hai bạn sẽ hợp nhau.';
+    matchBody = { match: buildCurrentMatch({ staffNote: noteText }) };
+
+    const screen1 = await setupScreen();
+
+    await waitFor(() => {
+      const noteCard = screen1.getByTestId('match-staff-note');
+      expect(noteCard).toBeTruthy();
+      expect(within(noteCard).getByText(MATCH_COPY.staffNote.title)).toBeTruthy();
+      expect(within(noteCard).getByText(MATCH_COPY.staffNote.subtitle)).toBeTruthy();
+      expect(within(noteCard).getByText(noteText)).toBeTruthy();
+    });
+
+    await screen1.unmount();
+
+    // staffNote: null → chờ tên đối phương hiện rồi mới khẳng định không có match-staff-note
+    matchBody = { match: buildCurrentMatch({ staffNote: null }) };
+    const screen2 = await setupScreen();
+
+    await waitFor(() => {
+      expect(screen2.getByText('Minh Trang, 28')).toBeTruthy();
+    });
+
+    expect(screen2.queryByTestId('match-staff-note')).toBeNull();
+    expect(screen2.queryByText(MATCH_COPY.staffNote.title)).toBeNull();
+
+    await screen2.unmount();
+
+    // staffNote chỉ khoảng trắng → không hiện
+    matchBody = { match: buildCurrentMatch({ staffNote: '   \n\t  ' }) };
+    const screen3 = await setupScreen();
+
+    await waitFor(() => {
+      expect(screen3.getByText('Minh Trang, 28')).toBeTruthy();
+    });
+
+    expect(screen3.queryByTestId('match-staff-note')).toBeNull();
+    expect(screen3.queryByText(MATCH_COPY.staffNote.title)).toBeNull();
+
+    await screen3.unmount();
   });
 });
