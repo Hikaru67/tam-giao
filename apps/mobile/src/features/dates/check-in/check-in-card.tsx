@@ -4,6 +4,7 @@ import type { DatePlanDto } from '@tamgiao/contracts/dating';
 import { Badge, Button, Card, Text, useToast } from '@tamgiao/ui-mobile';
 import { colors } from '@tamgiao/ui-tokens';
 import { ActivityIndicator, Pressable, Switch, View } from 'react-native';
+import { hapticSuccess } from '../../feedback-haptics/haptics.js';
 import { formatLocalTime } from '../date-options.js';
 import type { DateView } from '../date-view.js';
 import { CHECK_IN_COPY } from './copy.js';
@@ -57,6 +58,7 @@ export function CheckInCard({ plan, view, now }: CheckInCardProps) {
   const handleCheckIn = async () => {
     try {
       const result = await checkInMutation.mutateAsync({ shareLocation });
+      hapticSuccess();
       if (result.locationRequestedButMissing) {
         showToast(CHECK_IN_COPY.toasts.successWithoutLocation, 'warning');
       } else {

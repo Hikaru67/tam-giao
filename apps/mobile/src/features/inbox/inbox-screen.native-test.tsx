@@ -654,4 +654,45 @@ describe('InboxScreen (FE-S4-05)', () => {
 
     await screen.unmount();
   });
+
+  it('h. FE-S7-08: trạng thái tải lần đầu hiện inbox-loading-skeleton', async () => {
+    const resolvers: Array<(res: Response) => void> = [];
+    const pendingFetch = jest.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    ) as unknown as typeof fetch;
+
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      tokenStore: createMemoryTokenStore(),
+      fetch: pendingFetch,
+    });
+    const queryClient = createTestQueryClient();
+    const fakeChatClient = createFakeChatClient();
+
+    const screen = await renderWithProviders(
+      <ChatClientProvider client={fakeChatClient}>
+        <InboxScreen />
+      </ChatClientProvider>,
+      { client, queryClient },
+    );
+
+    expect(screen.getByTestId('inbox-loading-skeleton')).toBeTruthy();
+    expect(screen.getByLabelText(INBOX_COPY.loading)).toBeTruthy();
+
+    await act(async () => {
+      for (const resolve of resolvers) {
+        resolve(
+          new Response(JSON.stringify({ items: [] }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      }
+    });
+
+    await screen.unmount();
+  });
 });

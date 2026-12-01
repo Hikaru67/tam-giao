@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { isApiError, messageFor } from '@tamgiao/api-client';
 import type { ConversationSummaryDto } from '@tamgiao/contracts/messaging';
-import { EmptyState, ErrorState, Text } from '@tamgiao/ui-mobile';
-import { colors } from '@tamgiao/ui-tokens';
+import { EmptyState, ErrorState, Skeleton, SkeletonText, Text } from '@tamgiao/ui-mobile';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { ConversationRow } from './conversation-row.js';
 import { INBOX_COPY } from './copy.js';
 import { useInbox } from './use-inbox.js';
@@ -101,11 +100,23 @@ export function InboxScreen() {
     return (
       <View className="flex-1 bg-surface">
         <InboxHeader onBack={handleBack} />
-        <View className="flex-1 items-center justify-center bg-surface p-space-md gap-space-sm">
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text variant="title-md" className="font-semibold text-primary">
-            {INBOX_COPY.loading}
-          </Text>
+        <View
+          testID="inbox-loading-skeleton"
+          accessibilityRole="progressbar"
+          accessibilityLabel={INBOX_COPY.loading}
+          className="flex-1 p-margin gap-space-md"
+        >
+          {[0, 1, 2].map((index) => (
+            <View
+              key={index}
+              className="flex-row items-center gap-space-sm p-space-md rounded-xl bg-surface-container-lowest"
+            >
+              <Skeleton className="w-12 h-12 rounded-full" />
+              <View className="flex-1">
+                <SkeletonText lines={2} />
+              </View>
+            </View>
+          ))}
         </View>
       </View>
     );

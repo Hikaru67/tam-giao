@@ -45,4 +45,32 @@ describe('Text (Native)', () => {
       }),
     );
   });
+
+  it('headline-md có maxFontSizeMultiplier mặc định 1.3', async () => {
+    const { getByText } = await render(<Text variant="headline-md">Tiêu đề</Text>);
+
+    expect(getByText('Tiêu đề').props.maxFontSizeMultiplier).toBe(1.3);
+  });
+
+  it('title-md có maxFontSizeMultiplier mặc định 1.5', async () => {
+    const { getByText } = await render(<Text variant="title-md">Tiêu đề mục</Text>);
+
+    expect(getByText('Tiêu đề mục').props.maxFontSizeMultiplier).toBe(1.5);
+  });
+
+  it('body-md có maxFontSizeMultiplier mặc định 1.8', async () => {
+    const { getByText } = await render(<Text variant="body-md">Đoạn văn</Text>);
+
+    expect(getByText('Đoạn văn').props.maxFontSizeMultiplier).toBe(1.8);
+  });
+
+  it('prop maxFontSizeMultiplier truyền vào ghi đè giá trị mặc định', async () => {
+    const { getByText } = await render(
+      <Text variant="headline-md" maxFontSizeMultiplier={2}>
+        Ghi đè
+      </Text>,
+    );
+
+    expect(getByText('Ghi đè').props.maxFontSizeMultiplier).toBe(2);
+  });
 });

@@ -4,6 +4,7 @@ import { OFFER_TTL_HOURS, RESPONSE_TTL_HOURS } from '@tamgiao/contracts/constant
 import type { CurrentMatchDto, MatchProfileResponse } from '@tamgiao/contracts/matching';
 import { useToast } from '@tamgiao/ui-mobile';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { hapticSuccess } from '../feedback-haptics/haptics.js';
 import { MATCH_COPY } from './copy.js';
 import { useAcceptMatch, useDeclineMatch, useMatchProfile, useRefreshMatch } from './use-match.js';
 
@@ -117,6 +118,7 @@ export function useMatchOffer(match: CurrentMatchDto): MatchOfferController {
     if (isExpired || !hasProfile || isActionPending) return;
     try {
       await acceptMutation.mutateAsync();
+      hapticSuccess();
       setAcceptSheetOpen(false);
       showToast(MATCH_COPY.toast.accepted, 'success');
     } catch (err) {

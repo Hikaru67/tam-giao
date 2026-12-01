@@ -12,3 +12,4 @@ export * from './toast.js';
 export * from './bottom-sheet.js';
 export * from './empty-state.js';
 export * from './error-state.js';
+export * from './skeleton.js';

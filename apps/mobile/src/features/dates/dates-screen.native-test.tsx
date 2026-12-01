@@ -752,4 +752,48 @@ describe('DatesScreen (FE-S5-01)', () => {
       await screen.unmount();
     });
   });
+
+  it('FE-S7-08: trạng thái tải lần đầu hiện dates-loading-skeleton', async () => {
+    const resolvers: Array<{ url: string; resolve: (res: Response) => void }> = [];
+    const pendingFetch = jest.fn(
+      (input: RequestInfo | URL) =>
+        new Promise<Response>((resolve) => {
+          const url = typeof input === 'string' ? input : input.toString();
+          resolvers.push({ url, resolve });
+        }),
+    ) as unknown as typeof fetch;
+
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      tokenStore: createMemoryTokenStore(),
+      fetch: pendingFetch,
+    });
+    const queryClient = createTestQueryClient();
+
+    const screen = await renderWithProviders(<DatesScreen clock={createFixedClock(NOW)} />, {
+      client,
+      queryClient,
+    });
+
+    expect(screen.getByTestId('dates-loading-skeleton')).toBeTruthy();
+    expect(screen.getByLabelText(DATES_COPY.loading)).toBeTruthy();
+
+    await act(async () => {
+      for (const { url, resolve } of resolvers) {
+        const body = url.includes('/me/dates/current')
+          ? { datePlan: null }
+          : url.includes('/me/match')
+            ? { match: null }
+            : { items: [] };
+        resolve(
+          new Response(JSON.stringify(body), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      }
+    });
+
+    await screen.unmount();
+  });
 });

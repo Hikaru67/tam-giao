@@ -1079,7 +1079,7 @@ export function ProfileScreen() {
                           </Text>
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={`Xoá ${ci}`}
+                            accessibilityLabel={PROFILE_COPY.lifestyleInfo.removeInterestA11y(ci)}
                             onPress={() => handleRemoveInterest(ci)}
                           >
                             <Text variant="label-sm" className="text-on-primary-fixed font-bold">

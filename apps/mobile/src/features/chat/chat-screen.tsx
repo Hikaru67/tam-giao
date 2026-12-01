@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isApiError, messageFor } from '@tamgiao/api-client';
 import type { PendingMessage } from '@tamgiao/api-client/ws';
 import type { ConversationMessageDto } from '@tamgiao/contracts/messaging';
-import { Button, EmptyState, ErrorState, Text } from '@tamgiao/ui-mobile';
+import { Button, EmptyState, ErrorState, Skeleton, Text } from '@tamgiao/ui-mobile';
 import { colors } from '@tamgiao/ui-tokens';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
+import { hapticLight } from '../feedback-haptics/haptics.js';
 import { CONVERSATIONS_QUERY_KEY, CURRENT_MATCH_QUERY_KEY, useCurrentMatch } from '../match/index.js';
 import { useIsPeerReported } from '../safety/reported-peers.js';
 import { useScreenCaptureProtection } from '../security/use-screen-capture-protection.js';
@@ -88,6 +89,7 @@ export function ChatScreen({ conversationId }: ChatScreenProps) {
   const handleSend = useCallback(
     (text: string) => {
       chatClient.send(conversationId, text);
+      hapticLight();
     },
     [chatClient, conversationId],
   );
@@ -155,11 +157,16 @@ export function ChatScreen({ conversationId }: ChatScreenProps) {
 
   if ((isSummaryLoading && summary === null) || (isMessagesLoading && messages.length === 0)) {
     return (
-      <View className="flex-1 items-center justify-center bg-surface p-space-md gap-space-sm">
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text variant="title-md" className="font-semibold text-primary">
-          {CHAT_COPY.loading}
-        </Text>
+      <View
+        testID="chat-loading-skeleton"
+        accessibilityRole="progressbar"
+        accessibilityLabel={CHAT_COPY.loading}
+        className="flex-1 bg-surface pt-safe px-margin justify-end pb-space-xl gap-space-md"
+      >
+        <Skeleton className="w-2/3 h-12 rounded-xl self-start" />
+        <Skeleton className="w-3/5 h-12 rounded-xl self-end" />
+        <Skeleton className="w-3/4 h-16 rounded-xl self-start" />
+        <Skeleton className="w-1/2 h-12 rounded-xl self-end" />
       </View>
     );
   }
