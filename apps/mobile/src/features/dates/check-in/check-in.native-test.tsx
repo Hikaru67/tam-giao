@@ -6,6 +6,7 @@ import type {
   SafetyCheckInDto,
 } from '@tamgiao/contracts/dating';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import {
   createFakeFetch,
   createProblemBody,
@@ -232,6 +233,7 @@ describe('CheckInCard (FE-S5-03)', () => {
     expect(checkInBody).toEqual({});
     await waitFor(() => {
       expect(screen.getByText(CHECK_IN_COPY.toasts.successWithLocation)).toBeTruthy();
+      expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
     });
 
     await screen.unmount();
@@ -497,6 +499,7 @@ describe('CheckInCard (FE-S5-03)', () => {
 
     await waitFor(() => {
       expect(screen.getByText(CHECK_IN_COPY.toasts.successWithLocation)).toBeTruthy();
+      expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
     });
 
     // Kiểm tra cache React Query không chứa toạ độ
@@ -621,6 +624,7 @@ describe('CheckInCard (FE-S5-03)', () => {
     await waitFor(() => {
       expect(screen.getByText(messageFor({ code: 'DATE_ALREADY_CHECKED_IN' }).title)).toBeTruthy();
     });
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
 
     // Invalidate query khiến GET được gọi lại
     await waitFor(() => {

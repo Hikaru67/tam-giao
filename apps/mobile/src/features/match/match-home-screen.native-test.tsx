@@ -2,6 +2,7 @@ import { createApiClient, createMemoryTokenStore, messageFor } from '@tamgiao/ap
 import { OFFER_TTL_HOURS, RESPONSE_TTL_HOURS } from '@tamgiao/contracts/constants';
 import type { CurrentMatchDto, MatchProfileResponse } from '@tamgiao/contracts/matching';
 import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import {
   createFakeFetch,
   createProblemBody,
@@ -294,6 +295,7 @@ describe('MatchHomeScreen (FE-S4-01)', () => {
       expect(acceptCount).toBe(1);
       expect(screen.getByTestId('match-waiting')).toBeTruthy();
       expect(screen.getByText(MATCH_COPY.toast.accepted)).toBeTruthy();
+      expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
     });
 
     await screen.unmount();
@@ -402,6 +404,7 @@ describe('MatchHomeScreen (FE-S4-01)', () => {
       expect(screen.getByText(messageFor({ code: 'OFFER_EXPIRED' }).title)).toBeTruthy();
       expect(getMatchCount).toBeGreaterThan(getCountBefore);
     });
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
 
     await screen.unmount();
   });
@@ -730,5 +733,39 @@ describe('MatchHomeScreen (FE-S4-01)', () => {
     expect(screen3.queryByText(MATCH_COPY.staffNote.title)).toBeNull();
 
     await screen3.unmount();
+  });
+
+  it('o. FE-S7-08: trạng thái tải lần đầu hiện match-loading-skeleton', async () => {
+    const resolvers: Array<(res: Response) => void> = [];
+    const pendingFetch = jest.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    ) as unknown as typeof fetch;
+
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      tokenStore: createMemoryTokenStore(),
+      fetch: pendingFetch,
+    });
+    const queryClient = createTestQueryClient();
+    const screen = await renderWithProviders(<MatchHomeScreen />, { client, queryClient });
+
+    expect(screen.getByTestId('match-loading-skeleton')).toBeTruthy();
+    expect(screen.getByLabelText(MATCH_COPY.loading)).toBeTruthy();
+
+    await act(async () => {
+      for (const resolve of resolvers) {
+        resolve(
+          new Response(JSON.stringify({ match: null }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      }
+    });
+
+    await screen.unmount();
   });
 });

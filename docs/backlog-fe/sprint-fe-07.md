@@ -240,7 +240,7 @@ ID thô chiếm chỗ.
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| mobile | presentation | P2 | 2d | FE-S6 | FE-S7-01, FE-S7-02, FE-S7-03, FE-S7-06 | TODO |
+| mobile | presentation | P2 | 2d | FE-S6 | FE-S7-01, FE-S7-02, FE-S7-03, FE-S7-06 | DONE |
 
 **Mục tiêu:** App chỉ dùng vòng xoay khi tải, chưa giới hạn phóng chữ, chưa khoá giao diện sáng, chưa có phản hồi rung.
 Đồng thời xác nhận lại review bằng ảnh chụp trên máy thật (review 2026-12-01 chưa xem được mobile trực tiếp).

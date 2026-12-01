@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { isApiError, messageFor } from '@tamgiao/api-client';
 import type { DatePlanDto } from '@tamgiao/contracts/dating';
-import { EmptyState, ErrorState, Text } from '@tamgiao/ui-mobile';
+import { Card, EmptyState, ErrorState, Skeleton, SkeletonText, Text } from '@tamgiao/ui-mobile';
 import { colors } from '@tamgiao/ui-tokens';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { type Clock, systemClock } from './clock.js';
 import { DATES_COPY } from './copy.js';
 import { DatePlanCard } from './date-plan-card.js';
@@ -57,11 +57,18 @@ export function DatesScreen({ clock = systemClock, renderActions }: DatesScreenP
 
   if (isInitialLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-surface p-space-md gap-space-sm">
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text variant="title-md" className="font-semibold text-primary">
-          {DATES_COPY.loading}
-        </Text>
+      <View
+        testID="dates-loading-skeleton"
+        accessibilityRole="progressbar"
+        accessibilityLabel={DATES_COPY.loading}
+        className="flex-1 bg-surface pt-safe px-margin"
+      >
+        <View className="py-space-md max-w-md mx-auto w-full">
+          <Card className="gap-space-md">
+            <Skeleton className="w-full h-[120px] rounded-lg" />
+            <SkeletonText lines={2} />
+          </Card>
+        </View>
       </View>
     );
   }

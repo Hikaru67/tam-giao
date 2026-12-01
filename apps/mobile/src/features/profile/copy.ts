@@ -95,6 +95,7 @@ export const PROFILE_COPY = {
     interestsHint: `Tối đa ${PROFILE_INTERESTS_MAX} sở thích`,
     customInterestPlaceholder: 'Nhập sở thích khác của bạn...',
     addInterestButton: 'Thêm',
+    removeInterestA11y: (interest: string) => `Xoá ${interest}`,
   },
   privilegeCard: {
     title: 'Đặc quyền Giai đoạn Trải nghiệm',
