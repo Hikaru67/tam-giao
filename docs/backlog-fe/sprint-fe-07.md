@@ -179,7 +179,7 @@ hồ sơ chờ duyệt, báo cáo khẩn sắp quá SLA, gợi ý sắp hết h�
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| admin | presentation | P1 | 1d | FE-S4-07 | FE-S7-01, FE-S7-02, FE-S7-03, FE-S7-08 | TODO |
+| admin | presentation | P1 | 1d | FE-S4-07 | FE-S7-01, FE-S7-02, FE-S7-03, FE-S7-08 | DONE |
 
 **Mục tiêu:** Bảng hiện khó đọc nhanh: badge trạng thái bị xuống 2 dòng, thời hạn dạng `13:55 2/12/26` phải tự nhẩm, mã
 ID thô chiếm chỗ.
