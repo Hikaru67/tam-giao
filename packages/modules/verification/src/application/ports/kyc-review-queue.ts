@@ -34,6 +34,16 @@ export interface KycQueueRow {
   readonly updatedAt: Date;
 }
 
+/** Số hồ sơ theo trạng thái (bỏ `DRAFT`) và mốc nộp cũ nhất đang chờ duyệt (BE-S8-01). */
+export interface KycQueueSummaryRow {
+  /** SUBMITTED + UNDER_REVIEW. */
+  readonly pending: number;
+  readonly needsMoreInfo: number;
+  readonly approved: number;
+  readonly rejected: number;
+  readonly oldestPendingSubmittedAt: Date | null;
+}
+
 /** Truy vấn hàng chờ duyệt eKYC của admin. */
 export interface KycReviewQueue {
   /** Hồ sơ chờ lâu nhất trước; trả tối đa `limit` dòng sau `cursor`. */
@@ -43,4 +53,6 @@ export interface KycReviewQueue {
     cursor: KycQueueCursor | null,
     limit: number,
   ): Promise<readonly KycQueueRow[]>;
+  /** Đếm số hồ sơ theo trạng thái (bỏ `DRAFT`) và `min(submittedAt)` của SUBMITTED/UNDER_REVIEW (BE-S8-01). */
+  summarize(tx: Tx): Promise<KycQueueSummaryRow>;
 }

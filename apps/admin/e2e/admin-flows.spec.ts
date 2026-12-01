@@ -4,7 +4,7 @@ import { LOGIN_COPY } from '../src/features/auth/copy';
 import { KYC_COPY } from '../src/features/kyc/copy';
 import { MATCHING_COPY } from '../src/features/matching/copy';
 import { MODERATION_COPY } from '../src/features/moderation/copy';
-import { NAV_COPY, SHELL_COPY } from '../src/layout/copy';
+import { NAV_COPY, OVERVIEW_COPY, SHELL_COPY } from '../src/layout/copy';
 import { API_BASE_URL, loadAdminCredentials } from './support/env';
 import {
   ADMIN_SEED_FILE,
@@ -56,6 +56,14 @@ test.describe('admin: TOTP login → eKYC → match → report', () => {
     await expect(nav).toBeVisible();
     await expect(nav.getByRole('link', { name: NAV_COPY.kyc })).toBeVisible();
     await expect(page).not.toHaveURL(/\/login(?:$|\?)/);
+
+    const kycCard = page.getByRole('link', { name: new RegExp(OVERVIEW_COPY.cards.kyc.title) });
+    await expect(kycCard).toBeVisible();
+    await expect(kycCard).toContainText(/\d+/);
+
+    const reportsCard = page.getByRole('link', { name: new RegExp(OVERVIEW_COPY.cards.reports.title) });
+    await expect(reportsCard).toBeVisible();
+    await expect(reportsCard).toContainText(/\d+/);
   });
 
   test('approves a submitted eKYC', async () => {
@@ -120,6 +128,7 @@ test.describe('admin: TOTP login → eKYC → match → report', () => {
     await candidateGroup.getByRole('radio', { name: seed.matchUserB.fullName }).check();
 
     await expect(page.getByRole('heading', { name: MATCHING_COPY.propose.comparisonSection })).toBeVisible();
+    await expect(page.getByText(MATCHING_COPY.propose.staffNoteVisibilityHint)).toBeVisible();
     await page.getByLabel(MATCHING_COPY.propose.staffNoteLabel).fill('E2E FE-S6-02');
     await page.getByRole('button', { name: MATCHING_COPY.propose.submitButton, exact: true }).click();
 

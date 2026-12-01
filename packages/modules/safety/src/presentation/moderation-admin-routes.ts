@@ -7,6 +7,7 @@ import {
   type FlaggedMessageDetailResponse,
   type FlaggedMessageQueueResponse,
   type ReportActionResponse,
+  type ReportAdminSummaryDto,
   type ReportDetailResponse,
   type ReportQueueResponse,
 } from '@tamgiao/contracts';
@@ -27,6 +28,10 @@ import type {
   GetFlaggedMessage,
   ListFlaggedMessages,
 } from '../application/admin/flagged-messages.js';
+import type {
+  GetReportAdminSummary,
+  ReportAdminSummaryView,
+} from '../application/admin/get-report-admin-summary.js';
 import type { GetReportDetail } from '../application/admin/get-report-detail.js';
 import type { GetReportQueue } from '../application/admin/get-report-queue.js';
 import type { ModerationActor } from '../application/admin/moderation-audit.js';
@@ -38,6 +43,7 @@ import type {
 
 export interface ModerationAdminRoutesDeps {
   readonly getReportQueue: GetReportQueue;
+  readonly getReportAdminSummary: GetReportAdminSummary;
   readonly getReportDetail: GetReportDetail;
   readonly startReportReview: StartReportReview;
   readonly resolveReport: ResolveReport;
@@ -77,6 +83,14 @@ const toActionResponse = (v: ReportActionView): ReportActionResponse => ({
   handledBy: v.handledBy,
   closedAt: v.closedAt?.toISOString() ?? null,
   updatedAt: v.updatedAt.toISOString(),
+});
+
+const toSummaryResponse = (v: ReportAdminSummaryView): ReportAdminSummaryDto => ({
+  open: v.open,
+  inReview: v.inReview,
+  urgentOpen: v.urgentOpen,
+  overdue: v.overdue,
+  nextDueAt: v.nextDueAt?.toISOString() ?? null,
 });
 
 const toFlaggedSummary = (m: FlaggedMessageSummary): FlaggedMessageQueueResponse['items'][number] => ({
@@ -129,6 +143,11 @@ export function createModerationAdminRoutes(deps: ModerationAdminRoutesDeps): Ho
       })),
     );
   });
+
+  // Phải đăng ký `/admin/reports/summary` trước `/admin/reports/:id` để không bị bắt nhầm thành id.
+  routes.get('/admin/reports/summary', admin, async (c) =>
+    sendResult(c, (await deps.getReportAdminSummary.execute()).map(toSummaryResponse)),
+  );
 
   routes.get('/admin/reports/:id', admin, async (c) => {
     const result = await deps.getReportDetail.execute({ reportId: c.req.param('id'), actor: actorOf(c) });

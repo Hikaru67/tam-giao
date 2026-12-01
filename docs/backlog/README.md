@@ -58,7 +58,7 @@ Cập nhật cột Trạng thái tại đây và trong file sprint khi task đ�
 | S5 | 0 | 0 | 0 | 7 | 0 |
 | S6 | 0 | 0 | 0 | 7 | 0 |
 | S7 | 0 | 0 | 2 | 7 | 1 |
-| S8 | 1 | 0 | 0 | 0 | 0 |
+| S8 | 0 | 0 | 0 | 1 | 0 |
 
 ## Cách giao task cho subagent
 

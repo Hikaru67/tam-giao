@@ -129,3 +129,16 @@ export const banUserResponseSchema = z.object({
   bannedAt: z.iso.datetime(),
 });
 export type BanUserResponse = z.infer<typeof banUserResponseSchema>;
+
+/** `GET /admin/reports/summary` (permission `safety:ban`) — BE-S8-01. */
+export const reportAdminSummarySchema = z.object({
+  open: z.number().int().min(0),
+  inReview: z.number().int().min(0),
+  /** OPEN/IN_REVIEW có `urgent = true`. */
+  urgentOpen: z.number().int().min(0),
+  /** OPEN/IN_REVIEW có `due_at ≤ now`. */
+  overdue: z.number().int().min(0),
+  /** `due_at` sớm nhất trong các báo cáo OPEN/IN_REVIEW; null khi không có. */
+  nextDueAt: z.iso.datetime().nullable(),
+});
+export type ReportAdminSummaryDto = z.infer<typeof reportAdminSummarySchema>;

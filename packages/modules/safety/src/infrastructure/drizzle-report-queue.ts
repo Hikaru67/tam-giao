@@ -6,6 +6,7 @@ import type {
   ReportQueueFilter,
   ReportQueuePageRows,
   ReportQueueRow,
+  ReportQueueSummaryRow,
 } from '../application/ports/report-queue.js';
 import {
   REPORT_CATEGORIES,
@@ -24,6 +25,9 @@ const isIn =
 const isCategory = isIn<ReportCategory>(REPORT_CATEGORIES);
 const isSeverity = isIn<ReportSeverity>(REPORT_SEVERITIES);
 const isStatus = isIn<ReportStatus>(REPORT_STATUSES);
+
+const toDate = (v: Date | string | null): Date | null =>
+  v === null ? null : v instanceof Date ? v : new Date(v);
 
 /** Thứ hạng mức độ (CRITICAL cao nhất) — `REPORT_SEVERITIES` xếp tăng dần nên rank = vị trí trong mảng. */
 const severityRank = sql`array_position(array['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']::text[], ${reports.severity})`;
@@ -70,6 +74,32 @@ export class DrizzleReportQueue implements ReportQueue {
         }
         return { ...r, category: r.category, severity: r.severity, status: r.status };
       }),
+    };
+  }
+
+  async summarize(tx: Tx, now: Date): Promise<ReportQueueSummaryRow> {
+    const nowIso = now.toISOString();
+    const [row] = await asDbTx(tx)
+      .select({
+        open: sql<number>`(count(*) filter (where ${reports.status} = 'OPEN'))::int`,
+        inReview: sql<number>`(count(*) filter (where ${reports.status} = 'IN_REVIEW'))::int`,
+        urgentOpen: sql<number>`(count(*) filter (where ${reports.status} in ('OPEN', 'IN_REVIEW') and ${reports.urgent} = true))::int`,
+        overdue: sql<number>`(count(*) filter (where ${reports.status} in ('OPEN', 'IN_REVIEW') and ${reports.dueAt} is not null and ${reports.dueAt} <= ${nowIso}::timestamptz))::int`,
+        nextDueAt: sql<
+          Date | string | null
+        >`min(${reports.dueAt}) filter (where ${reports.status} in ('OPEN', 'IN_REVIEW'))`,
+      })
+      .from(reports)
+      .where(inArray(reports.status, ['OPEN', 'IN_REVIEW']));
+    if (row === undefined) {
+      throw new Error('safety.reports: summarize không trả dòng nào');
+    }
+    return {
+      open: row.open,
+      inReview: row.inReview,
+      urgentOpen: row.urgentOpen,
+      overdue: row.overdue,
+      nextDueAt: toDate(row.nextDueAt),
     };
   }
 }

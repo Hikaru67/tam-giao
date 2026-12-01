@@ -34,6 +34,16 @@ export const MATCHING_COPY = {
     emptyDescription: 'Không tìm thấy cặp ghép đôi nào với bộ lọc đã chọn.',
     endOfList: 'Đã hiển thị toàn bộ danh sách.',
     acceptedBadge: 'Đã đồng ý',
+    remaining: {
+      days: (days: number, hours: number) =>
+        hours > 0 ? `còn ${days} ngày ${hours} giờ` : `còn ${days} ngày`,
+      hours: (hours: number, minutes: number) =>
+        minutes > 0 ? `còn ${hours} giờ ${minutes} phút` : `còn ${hours} giờ`,
+      minutes: (minutes: number) => `còn ${minutes} phút`,
+      expired: 'đã quá hạn',
+    },
+    copyUserId: (name: string) => `Sao chép mã người dùng ${name}`,
+    copiedUserId: 'Đã sao chép mã người dùng',
   },
   education: {
     high_school: 'THPT',
@@ -110,9 +120,11 @@ export const MATCHING_COPY = {
     userId: 'Mã người dùng',
     commonPointsTitle: 'Điểm chung tương thích',
     noCommonPoints: 'Không có điểm chung nào được ghi nhận',
-    staffNoteSection: 'Bước 4: Ghi chú của chuyên viên',
-    staffNoteLabel: 'Ghi chú đề xuất',
-    staffNotePlaceholder: 'Nhập nhận định hoặc lời nhắn ghép đôi (không bắt buộc)…',
+    staffNoteSection: 'Bước 4: Lời nhắn gửi hai bạn',
+    staffNoteLabel: 'Lời nhắn (không bắt buộc)',
+    staffNotePlaceholder: 'Vì sao hai bạn hợp nhau? Lời nhắn này hiển thị cho cả hai người dùng.',
+    staffNoteVisibilityHint:
+      'Cả hai người dùng sẽ đọc được lời nhắn này trên ứng dụng. Không ghi nhận xét nội bộ hay thông tin nhạy cảm.',
     staffNoteCounter: (current: number, max: number) => `${current}/${max} ký tự`,
     submitButton: 'Đề xuất ghép đôi',
     confirmModalTitle: 'Xác nhận đề xuất ghép đôi',

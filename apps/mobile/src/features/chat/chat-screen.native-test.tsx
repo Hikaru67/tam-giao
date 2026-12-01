@@ -9,6 +9,7 @@ import type {
   MessagesAfterResponse,
 } from '@tamgiao/contracts/messaging';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import { createFakeChatClient, type FakeChatClient } from '../../test-utils/fake-chat-client.js';
 import {
   createFakeFetch,
@@ -341,6 +342,7 @@ describe('ChatScreen (FE-S4-04)', () => {
 
     expect(fakeChatClient.sent).toHaveLength(1);
     expect(fakeChatClient.sent[0]?.body).toBe('Mình rảnh nhé!');
+    expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
     expect(screen.getByTestId('chat-input').props.value).toBe('');
 
     // Pending "sending" hiện Đang gửi
@@ -504,6 +506,7 @@ describe('ChatScreen (FE-S4-04)', () => {
       ),
     ).toBeTruthy();
     expect(fakeChatClient.sent).toHaveLength(0);
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
 
     await screen.unmount();
   });
@@ -1026,6 +1029,53 @@ describe('ChatScreen (FE-S4-04)', () => {
     spyInfo.mockRestore();
     spyWarn.mockRestore();
     spyError.mockRestore();
+
+    await screen.unmount();
+  });
+
+  it('q. FE-S7-08: trạng thái tải lần đầu hiện chat-loading-skeleton', async () => {
+    const resolvers: Array<{ url: string; resolve: (res: Response) => void }> = [];
+    const pendingFetch = jest.fn(
+      (input: RequestInfo | URL) =>
+        new Promise<Response>((resolve) => {
+          const url = typeof input === 'string' ? input : input.toString();
+          resolvers.push({ url, resolve });
+        }),
+    ) as unknown as typeof fetch;
+
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      tokenStore: createMemoryTokenStore(),
+      fetch: pendingFetch,
+    });
+    const queryClient = createTestQueryClient();
+    const fakeChatClient = createFakeChatClient('ready');
+
+    const screen = await renderWithProviders(
+      <ChatClientProvider client={fakeChatClient}>
+        <ChatScreen conversationId={CONVERSATION_ID} />
+      </ChatClientProvider>,
+      { client, queryClient },
+    );
+
+    expect(screen.getByTestId('chat-loading-skeleton')).toBeTruthy();
+    expect(screen.getByLabelText(CHAT_COPY.loading)).toBeTruthy();
+
+    await act(async () => {
+      for (const { url, resolve } of resolvers) {
+        const body = url.includes('/me/conversations/')
+          ? { items: [], hasMore: false }
+          : url.includes('/me/conversations')
+            ? { items: [] }
+            : { match: null };
+        resolve(
+          new Response(JSON.stringify(body), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      }
+    });
 
     await screen.unmount();
   });

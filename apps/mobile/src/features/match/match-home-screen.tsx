@@ -1,14 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isApiError, messageFor } from '@tamgiao/api-client';
-import { Button, EmptyState, ErrorState, Text } from '@tamgiao/ui-mobile';
-import { colors } from '@tamgiao/ui-tokens';
+import type { CurrentMatchDto } from '@tamgiao/contracts/matching';
+import { Button, EmptyState, ErrorState, Skeleton, SkeletonText, Text } from '@tamgiao/ui-mobile';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { MATCH_COPY } from './copy.js';
 import { MatchDatingCard } from './match-dating-card.js';
+import { MatchOfferActions } from './match-offer-actions.js';
 import { MatchOfferCard } from './match-offer-card.js';
 import { MatchWaitingCard } from './match-waiting-card.js';
 import { useCurrentMatch, useMatchPushRefresh, useRefreshMatch } from './use-match.js';
+import { useMatchOffer } from './use-match-offer.js';
+
+function MatchOfferView({
+  match,
+  isRefreshing,
+  onRefresh,
+}: {
+  match: CurrentMatchDto;
+  isRefreshing: boolean;
+  onRefresh: () => Promise<void>;
+}) {
+  const offer = useMatchOffer(match);
+
+  return (
+    <View className="flex-1">
+      <ScrollView
+        testID="match-scroll"
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+        className="flex-1 px-margin"
+        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
+      >
+        <View className="py-space-md gap-space-md max-w-md mx-auto w-full">
+          <MatchOfferCard offer={offer} />
+        </View>
+      </ScrollView>
+      <MatchOfferActions offer={offer} />
+    </View>
+  );
+}
 
 export function MatchHomeScreen() {
   const router = useRouter();
@@ -43,11 +73,16 @@ export function MatchHomeScreen() {
 
   if (matchQuery.isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-surface p-space-md gap-space-sm">
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text variant="title-md" className="font-semibold text-primary">
-          {MATCH_COPY.loading}
-        </Text>
+      <View
+        testID="match-loading-skeleton"
+        accessibilityRole="progressbar"
+        accessibilityLabel={MATCH_COPY.loading}
+        className="flex-1 bg-surface pt-safe px-margin"
+      >
+        <View className="py-space-md gap-space-md max-w-md mx-auto w-full">
+          <Skeleton className="w-full aspect-[4/5] rounded-xl" />
+          <SkeletonText lines={3} />
+        </View>
       </View>
     );
   }
@@ -106,47 +141,51 @@ export function MatchHomeScreen() {
         </View>
       </View>
 
-      <ScrollView
-        testID="match-scroll"
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: 60 }}
-        className="flex-1 px-margin"
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />}
-      >
-        <View className="py-space-md gap-space-md max-w-md mx-auto w-full">
-          {match === null ? (
-            <View testID="match-searching">
-              <EmptyState
-                title={MATCH_COPY.searching.title}
-                description={MATCH_COPY.searching.description}
-                action={
-                  <Button
-                    variant="secondary"
-                    size="md"
-                    onPress={() => {
-                      void matchQuery.refetch();
-                    }}
-                  >
-                    {MATCH_COPY.searching.refresh}
-                  </Button>
-                }
-              />
-            </View>
-          ) : null}
+      {match !== null && (match.phase === 'NEEDS_MY_RESPONSE' || match.phase === 'COUNTERPART_ACCEPTED') ? (
+        <MatchOfferView
+          key={match.matchId}
+          match={match}
+          isRefreshing={isRefreshing}
+          onRefresh={handleRefresh}
+        />
+      ) : (
+        <ScrollView
+          testID="match-scroll"
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 60 }}
+          className="flex-1 px-margin"
+          refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />}
+        >
+          <View className="py-space-md gap-space-md max-w-md mx-auto w-full">
+            {match === null ? (
+              <View testID="match-searching">
+                <EmptyState
+                  title={MATCH_COPY.searching.title}
+                  description={MATCH_COPY.searching.description}
+                  action={
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onPress={() => {
+                        void matchQuery.refetch();
+                      }}
+                    >
+                      {MATCH_COPY.searching.refresh}
+                    </Button>
+                  }
+                />
+              </View>
+            ) : null}
 
-          {match !== null &&
-          (match.phase === 'NEEDS_MY_RESPONSE' || match.phase === 'COUNTERPART_ACCEPTED') ? (
-            <MatchOfferCard key={match.matchId} match={match} />
-          ) : null}
+            {match !== null && match.phase === 'WAITING_FOR_COUNTERPART' ? (
+              <MatchWaitingCard key={match.matchId} match={match} />
+            ) : null}
 
-          {match !== null && match.phase === 'WAITING_FOR_COUNTERPART' ? (
-            <MatchWaitingCard key={match.matchId} match={match} />
-          ) : null}
-
-          {match !== null && (match.phase === 'DATING' || match.phase === 'MET') ? (
-            <MatchDatingCard key={match.matchId} match={match} autoOpen={autoOpen} />
-          ) : null}
-        </View>
-      </ScrollView>
+            {match !== null && (match.phase === 'DATING' || match.phase === 'MET') ? (
+              <MatchDatingCard key={match.matchId} match={match} autoOpen={autoOpen} />
+            ) : null}
+          </View>
+        </ScrollView>
+      )}
     </View>
   );
 }

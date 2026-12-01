@@ -6,6 +6,7 @@ import {
   type KYC_STEP_STATUS_VALUES,
   type KycAdminDecisionResponse,
   type KycAdminDetailResponse,
+  type KycAdminSummaryDto,
   type KycQueueItem,
   type KycQueueResponse,
 } from '@tamgiao/contracts/verification';
@@ -137,5 +138,22 @@ export function kycQueueHandler(pages: Record<string, KycQueueResponse>, onReque
 export function emptyKycQueueHandler() {
   return http.get(`${TEST_API_URL}/admin/kyc/submissions`, () => {
     return HttpResponse.json({ items: [], nextCursor: null });
+  });
+}
+
+export function kycSummary(overrides?: Partial<KycAdminSummaryDto>): KycAdminSummaryDto {
+  return {
+    pending: 3,
+    needsMoreInfo: 1,
+    approved: 12,
+    rejected: 2,
+    oldestPendingSubmittedAt: '2026-11-20T02:00:00.000Z',
+    ...overrides,
+  };
+}
+
+export function kycSummaryHandler(overrides?: Partial<KycAdminSummaryDto>) {
+  return http.get(`${TEST_API_URL}/admin/kyc/summary`, () => {
+    return HttpResponse.json(kycSummary(overrides));
   });
 }

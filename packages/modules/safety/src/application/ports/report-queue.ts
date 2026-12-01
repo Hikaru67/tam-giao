@@ -28,10 +28,24 @@ export interface ReportQueuePageRows {
   readonly total: number;
 }
 
+/** Số liệu tổng hợp hàng chờ báo cáo cho tổng quan admin (BE-S8-01). */
+export interface ReportQueueSummaryRow {
+  readonly open: number;
+  readonly inReview: number;
+  /** OPEN/IN_REVIEW có `urgent = true`. */
+  readonly urgentOpen: number;
+  /** OPEN/IN_REVIEW có `due_at <= now`. */
+  readonly overdue: number;
+  /** `due_at` sớm nhất trong các báo cáo OPEN/IN_REVIEW; `null` khi không có. */
+  readonly nextDueAt: Date | null;
+}
+
 /**
  * Đọc hàng chờ báo cáo cho admin (BE-S6-06). Thứ tự bắt buộc: `severity` giảm dần (CRITICAL trước), rồi `due_at`
  * tăng dần (không có hạn đứng cuối), rồi `created_at`, `id` tăng dần.
  */
 export interface ReportQueue {
   list(tx: Tx, filter: ReportQueueFilter): Promise<ReportQueuePageRows>;
+  /** Đếm số báo cáo OPEN/IN_REVIEW, khẩn, quá hạn (`due_at <= now`) và `min(due_at)` chưa đóng (BE-S8-01). */
+  summarize(tx: Tx, now: Date): Promise<ReportQueueSummaryRow>;
 }

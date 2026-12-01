@@ -17,7 +17,7 @@ cần xác nhận lại bằng ảnh chụp trên máy thật ở FE-S7-08).
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| mobile | presentation | P0 | 2d | FE-S6 | FE-S7-02, FE-S7-03, FE-S7-06, FE-S7-08 | TODO |
+| mobile | presentation | P0 | 2d | FE-S6 | FE-S7-02, FE-S7-03, FE-S7-06, FE-S7-08 | DONE |
 
 **Mục tiêu:** Hiện `(main)` chỉ là một `Stack`; màn chủ chỉ có nút sang Hộp thư và Cài đặt. Trung tâm an toàn chỉ vào
 được từ màn chat, voucher và lịch hẹn chỉ vào được qua card theo ngữ cảnh. Người dùng đang đi hẹn gặp sự cố phải mở chat
@@ -52,7 +52,7 @@ nhật flow Maestro FE-S6-01 nếu đổi đường đi.
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| admin, partner | presentation | P0 | 1.5d | FE-S5-05, FE-S5-06 | FE-S7-01, FE-S7-03, FE-S7-06, FE-S7-08 | TODO |
+| admin, partner | presentation | P0 | 1.5d | FE-S5-05, FE-S5-06 | FE-S7-01, FE-S7-03, FE-S7-06, FE-S7-08 | DONE |
 
 **Mục tiêu:** Lần đăng nhập đầu, partner PWA bắt nhân viên gõ mã nhân viên dạng UUID (36 ký tự) — nhân viên quán gần như
 chắc chắn gõ sai. Cho phép ghép thiết bị một lần bằng QR, sau đó chỉ cần PIN.
@@ -85,7 +85,7 @@ cập nhật Playwright partner FE-S6-02.
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| mobile | presentation | P1 | 1.5d | FE-S4-01 | FE-S7-01, FE-S7-02, FE-S7-06, FE-S7-08 | TODO |
+| mobile | presentation | P1 | 1.5d | FE-S4-01 | FE-S7-01, FE-S7-02, FE-S7-06, FE-S7-08 | DONE |
 
 **Mục tiêu:** Màn quan trọng nhất của sản phẩm đang xếp đếm ngược + các dòng lưu ý trước, ảnh nhỏ cuộn ngang sau; nút
 quyết định nằm cuối nội dung. Thiết kế `g_i_gh_p_i_c_quy_n` mở đầu bằng ảnh lớn có tên, tuổi đè lên ảnh.
@@ -116,7 +116,7 @@ quyết định nằm cuối nội dung. Thiết kế `g_i_gh_p_i_c_quy_n` mở 
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| mobile, admin | presentation | P1 | 1d | FE-S7-03 | FE-S7-05, FE-S7-07 | TODO |
+| mobile, admin | presentation | P1 | 1d | FE-S7-03 | FE-S7-05, FE-S7-07 | DONE |
 
 **Mục tiêu:** Khối "Chuyên viên mai mối" trong thiết kế là yếu tố tạo niềm tin chính, khác biệt với app quẹt. BE đã có
 sẵn: admin nhập `staffNote` khi đề xuất (`POST /admin/matches`, tối đa `MATCH_STAFF_NOTE_MAX_LENGTH`) và `GET /me/match`
@@ -148,7 +148,7 @@ trả `staffNote` cho người trong cặp — nhưng mobile chưa hiển thị.
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| admin | presentation | P1 | 1.5d | BE-S8-01 | FE-S7-04, FE-S7-07 | TODO |
+| admin | presentation | P1 | 1.5d | BE-S8-01 | FE-S7-04, FE-S7-07 | DONE |
 
 **Mục tiêu:** Trang Tổng quan hiện chỉ lặp lại 9 mục của menu, không có số nào. Chuyên viên cần biết ngay việc gấp:
 hồ sơ chờ duyệt, báo cáo khẩn sắp quá SLA, gợi ý sắp hết hạn.
@@ -179,7 +179,7 @@ hồ sơ chờ duyệt, báo cáo khẩn sắp quá SLA, gợi ý sắp hết h�
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| admin | presentation | P1 | 1d | FE-S4-07 | FE-S7-01, FE-S7-02, FE-S7-03, FE-S7-08 | TODO |
+| admin | presentation | P1 | 1d | FE-S4-07 | FE-S7-01, FE-S7-02, FE-S7-03, FE-S7-08 | DONE |
 
 **Mục tiêu:** Bảng hiện khó đọc nhanh: badge trạng thái bị xuống 2 dòng, thời hạn dạng `13:55 2/12/26` phải tự nhẩm, mã
 ID thô chiếm chỗ.
@@ -209,7 +209,7 @@ ID thô chiếm chỗ.
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| admin | presentation | P1 | 1.5d | BE-S8-01, FE-S3-06 | FE-S7-04, FE-S7-05 | TODO |
+| admin | presentation | P1 | 1.5d | BE-S8-01, FE-S3-06 | FE-S7-04, FE-S7-05 | DONE |
 
 **Mục tiêu:** Hàng chờ hiện là danh sách chữ + dropdown trạng thái. Thiết kế `web_admin_th_m_nh_ekyc…` có thẻ hồ sơ với
 ảnh, tuổi, thời gian chờ, badge cảnh báo và tab kèm số đếm, giúp chuyên viên chọn hồ sơ ưu tiên nhanh.
@@ -240,7 +240,7 @@ ID thô chiếm chỗ.
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| mobile | presentation | P2 | 2d | FE-S6 | FE-S7-01, FE-S7-02, FE-S7-03, FE-S7-06 | TODO |
+| mobile | presentation | P2 | 2d | FE-S6 | FE-S7-01, FE-S7-02, FE-S7-03, FE-S7-06 | DONE |
 
 **Mục tiêu:** App chỉ dùng vòng xoay khi tải, chưa giới hạn phóng chữ, chưa khoá giao diện sáng, chưa có phản hồi rung.
 Đồng thời xác nhận lại review bằng ảnh chụp trên máy thật (review 2026-12-01 chưa xem được mobile trực tiếp).

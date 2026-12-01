@@ -157,7 +157,8 @@ describe('MatchWaitingCard & MatchDatingCard (FE-S4-02)', () => {
     withdrawBody = null;
   });
 
-  it('a. render waiting: tên, tuổi, nghề, thành phố; không có /%|tương hợp|VNeID|chuyên viên|lời ngỏ chân thành của bạn/i ; có RESPONSE_TTL_HOURS', async () => {
+  it('a. render waiting: tên, tuổi, nghề, thành phố; không có /%|tương hợp|VNeID|chuyên viên|lời ngỏ chân thành của bạn/i khi staffNote null; có RESPONSE_TTL_HOURS', async () => {
+    matchBody = { match: buildWaitingMatch({ staffNote: null }) };
     const screen = await setupScreen();
 
     await waitFor(() => {
@@ -388,5 +389,46 @@ describe('MatchWaitingCard & MatchDatingCard (FE-S4-02)', () => {
     });
 
     await screen.unmount();
+  });
+
+  it('j. FE-S7-04: màn chờ hiện match-staff-note khi có staffNote; không hiện khi null hoặc chỉ khoảng trắng', async () => {
+    const noteText = 'Hai bạn đều coi trọng gia đình.\nChúc hai bạn sớm kết nối!';
+    matchBody = { match: buildWaitingMatch({ staffNote: noteText }) };
+
+    const screen1 = await setupScreen();
+
+    await waitFor(() => {
+      expect(screen1.getByTestId('match-waiting')).toBeTruthy();
+      expect(screen1.getByTestId('match-staff-note')).toBeTruthy();
+      expect(screen1.getByText(MATCH_COPY.staffNote.title)).toBeTruthy();
+      expect(screen1.getByText(MATCH_COPY.staffNote.subtitle)).toBeTruthy();
+      expect(screen1.getByText(noteText)).toBeTruthy();
+    });
+
+    await screen1.unmount();
+
+    matchBody = { match: buildWaitingMatch({ staffNote: null }) };
+    const screen2 = await setupScreen();
+
+    await waitFor(() => {
+      expect(screen2.getByTestId('match-waiting')).toBeTruthy();
+      expect(screen2.getByText('Minh Trang, 28')).toBeTruthy();
+    });
+
+    expect(screen2.queryByTestId('match-staff-note')).toBeNull();
+
+    await screen2.unmount();
+
+    matchBody = { match: buildWaitingMatch({ staffNote: '   \n\t ' }) };
+    const screen3 = await setupScreen();
+
+    await waitFor(() => {
+      expect(screen3.getByTestId('match-waiting')).toBeTruthy();
+      expect(screen3.getByText('Minh Trang, 28')).toBeTruthy();
+    });
+
+    expect(screen3.queryByTestId('match-staff-note')).toBeNull();
+
+    await screen3.unmount();
   });
 });

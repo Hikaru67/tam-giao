@@ -13,6 +13,7 @@ import type {
   KycQueueCursor,
   KycQueueFilter,
   KycQueueRow,
+  KycQueueSummaryRow,
   KycReviewQueue,
 } from '../application/ports/kyc-review-queue.js';
 import { CccdNumber } from '../domain/cccd-number.js';
@@ -422,6 +423,10 @@ class InMemoryKycReviewQueue implements KycReviewQueue {
       .filter((r) => cursor === null || key(r) > key(cursor))
       .sort((a, b) => (key(a) < key(b) ? -1 : 1))
       .slice(0, limit);
+  }
+
+  async summarize(): Promise<KycQueueSummaryRow> {
+    throw new Error('không dùng trong test này');
   }
 }
 

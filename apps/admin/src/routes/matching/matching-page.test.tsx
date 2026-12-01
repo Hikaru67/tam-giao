@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeAll, afterEach, afterAll, beforeEach } from 'vitest';
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, beforeAll, afterEach, afterAll, beforeEach, vi } from 'vitest';
+import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { TEST_API_URL, problem } from '@tamgiao/api-client/mocks';
 import type { AdminCandidateDto, MatchesBoardItem } from '@tamgiao/contracts/matching';
@@ -9,7 +9,10 @@ import { server, meHandler } from '../../test-utils/msw-server';
 import { adminMe } from '../../test-utils/fixtures';
 import { renderApp } from '../../test-utils/render-app';
 import { FORBIDDEN_COPY, NAV_COPY } from '../../layout/copy';
+import { formatDateTime } from '../../features/kyc/format';
 import { MATCHING_COPY } from '../../features/matching/copy';
+
+const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
 
 beforeAll(() => {
   server.listen({ onUnhandledRequest: 'error' });
@@ -20,6 +23,12 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
+  if (originalClipboardDescriptor) {
+    Object.defineProperty(navigator, 'clipboard', originalClipboardDescriptor);
+  } else {
+    Reflect.deleteProperty(navigator, 'clipboard');
+  }
   server.resetHandlers();
 });
 
@@ -492,5 +501,183 @@ describe('Matching Page & Propose Flows', () => {
     expect(await screen.findByText(MATCHING_COPY.propose.candidateProfileMissing)).toBeTruthy();
     const radio = screen.getByRole('radio', { name: new RegExp(CANDIDATE_NULL_PROFILE_ID.slice(0, 8), 'i') });
     expect(radio.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('i. board FE-S7-06: hiện thời gian còn lại, cảnh báo < 2 giờ (text-error), giữ thứ tự API, bỏ (0189…), nút sao chép aria-label đúng', async () => {
+    const fixedNow = new Date('2026-12-01T07:00:00.000Z');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(fixedNow);
+
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+
+    const urgentExpiresAt = new Date(fixedNow.getTime() + 90 * 60_000).toISOString();
+    const normalExpiresAt = new Date(fixedNow.getTime() + 26 * 3_600_000).toISOString();
+    const expiredExpiresAt = new Date(fixedNow.getTime() - 10 * 60_000).toISOString();
+    const offeredAtIso = '2026-12-01T00:00:00.000Z';
+
+    const MATCH_3_ID = '01890a5d-ac96-774b-bcce-b302099a8012';
+    const MATCH_4_ID = '01890a5d-ac96-774b-bcce-b302099a8013';
+
+    server.use(
+      http.get(`${TEST_API_URL}/admin/matches`, () => {
+        return HttpResponse.json({
+          items: [
+            makeBoardItem({
+              matchId: MATCH_2_ID,
+              status: 'OFFERED',
+              participants: [
+                { userId: USER_A_ID, fullName: 'Nguyễn Văn A', accepted: true },
+                { userId: CANDIDATE_1_ID, fullName: 'Trần Thị B', accepted: false },
+              ],
+              expiresAt: urgentExpiresAt,
+              offeredAt: offeredAtIso,
+            }),
+            makeBoardItem({
+              matchId: MATCH_1_ID,
+              status: 'AWAITING_RESPONSE',
+              participants: [
+                { userId: CANDIDATE_2_ID, fullName: 'Lê Văn C', accepted: false },
+                { userId: CANDIDATE_NULL_PROFILE_ID, fullName: null, accepted: false },
+              ],
+              expiresAt: normalExpiresAt,
+              offeredAt: offeredAtIso,
+            }),
+            makeBoardItem({
+              matchId: MATCH_3_ID,
+              status: 'OFFERED',
+              participants: [
+                { userId: STAFF_ID, fullName: 'Hoàng Văn E', accepted: false },
+                { userId: '01890a5d-ac96-774b-bcce-b302099a8005', fullName: 'Phạm Thị F', accepted: false },
+              ],
+              expiresAt: expiredExpiresAt,
+              offeredAt: offeredAtIso,
+            }),
+            makeBoardItem({
+              matchId: MATCH_4_ID,
+              status: 'DATING',
+              participants: [
+                { userId: '01890a5d-ac96-774b-bcce-b302099a8006', fullName: 'Đỗ Văn G', accepted: true },
+                { userId: '01890a5d-ac96-774b-bcce-b302099a8007', fullName: 'Vũ Thị H', accepted: true },
+              ],
+              expiresAt: null,
+              offeredAt: offeredAtIso,
+            }),
+          ],
+          nextCursor: null,
+        });
+      }),
+    );
+
+    await renderApp('/matching', { token: 'valid-token' });
+
+    const urgentLabel = await screen.findByText('còn 1 giờ 30 phút');
+    expect(urgentLabel.className).toContain('text-error');
+
+    const urgentCell = urgentLabel.closest('td');
+    const formattedUrgent = formatDateTime(urgentExpiresAt);
+    expect(formattedUrgent).toContain('2026');
+    expect(urgentCell?.getAttribute('title')).toBe(formattedUrgent);
+    expect(within(urgentCell!).getByText(formattedUrgent)).toBeTruthy();
+
+    const normalLabel = screen.getByText('còn 1 ngày 2 giờ');
+    expect(normalLabel.className).not.toContain('text-error');
+
+    const expiredLabel = screen.getByText(MATCHING_COPY.board.remaining.expired);
+    expect(expiredLabel.className).toContain('text-secondary');
+
+    // Giữ nguyên thứ tự API trả về
+    const bodyRows = screen.getAllByRole('row').slice(1);
+    expect(bodyRows).toHaveLength(4);
+    expect(within(bodyRows[0]!).getByText('Nguyễn Văn A')).toBeTruthy();
+    expect(within(bodyRows[1]!).getByText('Lê Văn C')).toBeTruthy();
+    expect(within(bodyRows[2]!).getByText('Hoàng Văn E')).toBeTruthy();
+    expect(within(bodyRows[3]!).getByText('Đỗ Văn G')).toBeTruthy();
+    expect(within(bodyRows[3]!).getByText(MATCHING_COPY.unknownValue)).toBeTruthy();
+
+    // Không còn chuỗi ({userId.slice(0, 8)}) hiển thị
+    expect(screen.queryByText(new RegExp(`\\(${USER_A_ID.slice(0, 8)}\\)`))).toBeNull();
+    expect(screen.queryByText(new RegExp(USER_A_ID.slice(0, 8)))).toBeNull();
+
+    // Nút sao chép có aria-label đúng + title là userId đầy đủ
+    const copyBtnA = screen.getByRole('button', {
+      name: MATCHING_COPY.board.copyUserId('Nguyễn Văn A'),
+    });
+    expect(copyBtnA.getAttribute('title')).toBe(USER_A_ID);
+
+    const copyBtnUnknown = screen.getByRole('button', {
+      name: MATCHING_COPY.board.copyUserId(MATCHING_COPY.unknownName),
+    });
+    expect(copyBtnUnknown.getAttribute('title')).toBe(CANDIDATE_NULL_PROFILE_ID);
+
+    fireEvent.click(copyBtnA);
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(USER_A_ID);
+    });
+    expect(await screen.findByText(MATCHING_COPY.board.copiedUserId)).toBeTruthy();
+  });
+
+  it('j. board FE-S7-06: lỗi clipboard khi bấm sao chép được bỏ qua an toàn', async () => {
+    const fixedNow = new Date('2026-12-01T07:00:00.000Z');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(fixedNow);
+
+    const writeTextMock = vi.fn().mockRejectedValue(new Error('Clipboard denied'));
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+
+    server.use(
+      http.get(`${TEST_API_URL}/admin/matches`, () => {
+        return HttpResponse.json({
+          items: [
+            makeBoardItem({
+              expiresAt: new Date(fixedNow.getTime() + 3 * 3_600_000).toISOString(),
+            }),
+          ],
+          nextCursor: null,
+        });
+      }),
+    );
+
+    await renderApp('/matching', { token: 'valid-token' });
+
+    const copyBtnA = await screen.findByRole('button', {
+      name: MATCHING_COPY.board.copyUserId('Nguyễn Văn A'),
+    });
+    fireEvent.click(copyBtnA);
+
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(USER_A_ID);
+    });
+    expect(screen.queryByText(MATCHING_COPY.board.copiedUserId)).toBeNull();
+  });
+
+  it('k. propose FE-S7-04: ô lời nhắn hiển thị nhãn, placeholder và dòng chú thích staffNoteVisibilityHint', async () => {
+    server.use(
+      http.get(`${TEST_API_URL}/admin/matches`, () => {
+        return HttpResponse.json({ items: [], nextCursor: null });
+      }),
+      http.get(`${TEST_API_URL}/admin/users/:id/candidates`, () => {
+        return HttpResponse.json({
+          items: [makeCandidate()],
+        });
+      }),
+    );
+
+    await renderApp(`/matching/propose?userId=${USER_A_ID}`, { token: 'valid-token' });
+
+    const candidateRadio = await screen.findByRole('radio', { name: /Trần Thị B/i });
+    fireEvent.click(candidateRadio);
+
+    expect(await screen.findByRole('heading', { name: MATCHING_COPY.propose.staffNoteSection })).toBeTruthy();
+
+    const noteInput = screen.getByLabelText(MATCHING_COPY.propose.staffNoteLabel);
+    expect(noteInput.getAttribute('placeholder')).toBe(MATCHING_COPY.propose.staffNotePlaceholder);
+    expect(screen.getByText(MATCHING_COPY.propose.staffNoteVisibilityHint)).toBeTruthy();
   });
 });

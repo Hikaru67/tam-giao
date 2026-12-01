@@ -5,6 +5,7 @@ import {
   kycRequestMoreInfoBodySchema,
   type KycAdminDecisionResponse,
   type KycAdminDetailResponse,
+  type KycAdminSummaryDto,
   type KycQueueResponse,
 } from '@tamgiao/contracts';
 import {
@@ -19,6 +20,7 @@ import { domainError, parseId } from '@tamgiao/kernel';
 import { Hono, type Context } from 'hono';
 import type { ApproveKyc } from '../application/admin/approve-kyc.js';
 import type { AssignReviewer } from '../application/admin/assign-reviewer.js';
+import type { GetKycAdminSummary, KycAdminSummaryView } from '../application/admin/get-kyc-admin-summary.js';
 import type { GetKycReviewDetail, KycReviewDetailView } from '../application/admin/get-kyc-review-detail.js';
 import type { GetKycReviewQueue, KycQueuePage } from '../application/admin/get-kyc-review-queue.js';
 import type { MarkStepPassed } from '../application/admin/mark-step-passed.js';
@@ -29,6 +31,7 @@ import type { KycQueueCursor } from '../application/ports/kyc-review-queue.js';
 
 export interface AdminKycRoutesDeps {
   readonly getQueue: GetKycReviewQueue;
+  readonly getSummary: GetKycAdminSummary;
   readonly getDetail: GetKycReviewDetail;
   readonly assignReviewer: AssignReviewer;
   readonly markStepPassed: MarkStepPassed;
@@ -129,6 +132,14 @@ const toDecisionResponse = (v: ReviewActionView): KycAdminDecisionResponse => ({
   updatedAt: v.updatedAt.toISOString(),
 });
 
+const toSummaryResponse = (v: KycAdminSummaryView): KycAdminSummaryDto => ({
+  pending: v.pending,
+  needsMoreInfo: v.needsMoreInfo,
+  approved: v.approved,
+  rejected: v.rejected,
+  oldestPendingSubmittedAt: v.oldestPendingSubmittedAt?.toISOString() ?? null,
+});
+
 const actorOf = (c: Context<AppEnv>): ReviewActor => {
   const ip = c.get('clientIp');
   return { adminId: c.get('admin').adminId, ip: ip === 'unknown' ? null : ip };
@@ -144,6 +155,10 @@ export function createAdminKycRoutes(deps: AdminKycRoutesDeps): Hono<AppEnv> {
   const routes = new Hono<AppEnv>();
   const canReview = deps.requireAdmin('kyc:review');
   const canDecide = deps.requireAdmin('kyc:decide');
+
+  routes.get('/admin/kyc/summary', canReview, async (c) =>
+    sendResult(c, (await deps.getSummary.execute()).map(toSummaryResponse)),
+  );
 
   routes.get('/admin/kyc/submissions', canReview, async (c) => {
     const query = parseQuery(c, kycQueueQuerySchema);
