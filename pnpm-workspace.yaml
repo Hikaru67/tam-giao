@@ -16,3 +16,5 @@ allowBuilds:
 overrides:
   # BE-S7-07: GHSA-8gc5-j5rx-235r & co. (critical/high) — @aws-sdk/core kéo fast-xml-parser 4.4.x; ép bản đã vá.
   fast-xml-parser@<4.5.5: 4.5.7
+  # GHSA-ghv9-86vm-4v8m (critical) — expo/react-native dev tooling kéo cross-spawn 7.0.x; ép bản đã vá.
+  cross-spawn@<7.1.0: 7.1.2
