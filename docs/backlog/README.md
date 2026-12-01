@@ -2,7 +2,7 @@
 
 - Sprint dài **2 tuần**, team giả định 1–2 dev BE (hoặc nhiều subagent song song theo cột "Song song với").
 - Mọi task theo format `docs/backlog/_TASK_TEMPLATE.md`; agent làm task theo luật `AGENTS.md`.
-- Tổng: **7 sprint ≈ 14 tuần**, 55 task.
+- Tổng: **8 sprint ≈ 15 tuần**, 56 task (S8 phát sinh từ review UX/UI 2026-12-01).
 
 ## Lộ trình sprint
 
@@ -15,6 +15,7 @@
 | S5 | Matching (lõi) | Chuyên viên đề xuất ghép, user đồng ý/từ chối, hết hạn 24h tự động, độc quyền 1-1 | 7 | [sprint-05.md](sprint-05.md) |
 | S6 | Messaging & Safety | Chat realtime 14 ngày, lọc lừa đảo, báo cáo → khoá 2 chiều | 7 | [sprint-06.md](sprint-06.md) |
 | S7 | Dating, Notification, Hardening | Đặt hẹn quán đối tác, đổi voucher, đánh giá sau gặp → CLOSED_*, push, sẵn sàng staging | 10 | [sprint-07.md](sprint-07.md) |
+| S8 | Hỗ trợ UX admin | Số liệu tổng hợp cho tổng quan + hàng chờ admin (phát sinh từ review UX/UI) | 1 | [sprint-08.md](sprint-08.md) |
 
 ## Sơ đồ phụ thuộc giữa sprint
 
@@ -57,6 +58,7 @@ Cập nhật cột Trạng thái tại đây và trong file sprint khi task đ�
 | S5 | 0 | 0 | 0 | 7 | 0 |
 | S6 | 0 | 0 | 0 | 7 | 0 |
 | S7 | 0 | 0 | 2 | 7 | 1 |
+| S8 | 1 | 0 | 0 | 0 | 0 |
 
 ## Cách giao task cho subagent
 

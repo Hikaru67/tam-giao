@@ -9,7 +9,7 @@ hằng số dùng chung ở `@tamgiao/contracts`. Backlog này dựng **3 ứng 
 | Web admin | `apps/admin` | Chuyên viên thẩm định / mai mối / kiểm duyệt | 2 màn (khung 1280px): đăng nhập, thẩm định eKYC |
 | Partner (PWA) | `apps/partner` | Nhân viên quán đối tác quét voucher | **Chưa có thiết kế** |
 
-- Sprint dài **2 tuần**. Tổng: **6 sprint ≈ 12 tuần**, 41 task. Từ FE-S3, mobile và admin chạy song song (2 luồng).
+- Sprint dài **2 tuần**. Tổng: **7 sprint ≈ 14 tuần**, 49 task (FE-S7 phát sinh từ review UX/UI 2026-12-01). Từ FE-S3, mobile và admin chạy song song (2 luồng).
 - Mỗi task theo format `docs/backlog/_TASK_TEMPLATE.md`, ID `FE-S<sprint>-<nn>`; cột **Module** ghi app/package.
 - Agent làm task FE tuân thủ `AGENTS.md` (mục 1, 7, 8, 9, 10) **và** luật FE ở mục "Luật FE" dưới đây.
 
@@ -23,6 +23,7 @@ hằng số dùng chung ở `@tamgiao/contracts`. Backlog này dựng **3 ứng 
 | FE-S4 | Ghép đôi & Chat | Chuyên viên đề xuất ghép; 2 user đồng ý → chat realtime; báo cáo vi phạm → kiểm duyệt | 8 | [sprint-fe-04.md](sprint-fe-04.md) |
 | FE-S5 | Hẹn hò & Partner | Đặt lịch tại quán → quán quét voucher → check-in → đánh giá → tốt nghiệp | 7 | [sprint-fe-05.md](sprint-fe-05.md) |
 | FE-S6 | Hoàn thiện & phát hành | E2E mobile/web, Sentry, build TestFlight/Internal + web staging | 5 | [sprint-fe-06.md](sprint-fe-06.md) |
+| FE-S7 | Cải thiện UX/UI sau review | Tab bar + lối vào an toàn, ghép thiết bị quán bằng QR, màn gợi ý mới, tổng quan admin có số liệu | 8 | [sprint-fe-07.md](sprint-fe-07.md) |
 
 ```
 FE-S1 Nền móng ─► FE-S2 Mobile onboarding ─► FE-S3 ┬ Mobile: thanh toán, eKYC, phỏng vấn ─► FE-S4 ┬ Mobile: ghép, chat ─► FE-S5 ┬ Mobile: hẹn hò ─► FE-S6
@@ -90,7 +91,7 @@ chạy được trên BE local (`pnpm dev` + provider giả) với ảnh chụp/
 | `GET /me/notifications` (danh sách thông báo đã gửi, đánh dấu đã đọc) | Hộp thông báo trong app | Đọc từ `notification.deliveries` |
 | Chat / hẹn tư vấn 1-1 với chuyên viên đồng hành | `h_p_th…`, `ch_ph_n_h_i…`, `g_i_gh_p_i…` (khối "Chị Mai Hương") | Tính năng mới — cần PO chốt phạm vi |
 | Điểm tương hợp + phân tích 3 trụ cột | `g_i_gh_p_i…`, `ch_ph_n_h_i…` | Cần thuật toán + PO chốt có hiển thị con số không |
-| `GET /admin/dashboard` (số hồ sơ chờ, cặp đang ghép, cảnh báo) | Header `web_admin_th_m_nh…` | Facade đọc từ các module |
+| Số liệu tổng hợp admin (số hồ sơ chờ, cặp đang ghép, cảnh báo) | Header `web_admin_th_m_nh…`, FE-S7-05, FE-S7-07 | → **BE-S8-01**: mỗi module một endpoint `…/summary` (không tổng hợp chéo module) |
 | Lịch sử đổi voucher của quán | Partner app | Facade billing |
 | BE-S7-10 phần riêng tư hồ sơ đối phương | `chi_ti_t_h_s…` | Đang BLOCKED (PO + pháp lý) |
 
@@ -104,6 +105,7 @@ chạy được trên BE local (`pnpm dev` + provider giả) với ảnh chụp/
 | FE-S4 | 0 | 0 | 0 | 8 | 0 |
 | FE-S5 | 0 | 0 | 0 | 7 | 0 |
 | FE-S6 | 0 | 0 | 0 | 4 | 1 |
+| FE-S7 | 8 | 0 | 0 | 0 | 0 |
 
 ## Cách giao task
 
