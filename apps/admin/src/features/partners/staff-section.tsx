@@ -8,6 +8,7 @@ import { formatDateTime } from '../kyc/format';
 import { PARTNERS_COPY } from './copy';
 import { partnerStaffListQueryOptions, useUpdatePartnerStaff } from './partners-api';
 import { StaffCreateDialog, StaffRenameDialog, StaffResetPinDialog } from './staff-form-dialog';
+import { StaffPairingDialog } from './staff-pairing-dialog';
 
 const COPIED_HINT_MS = 2_000;
 
@@ -21,6 +22,7 @@ export function StaffSection({ partnerId }: StaffSectionProps) {
   const updateStaffMutation = useUpdatePartnerStaff(partnerId);
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [pairingStaff, setPairingStaff] = useState<AdminPartnerStaff | null>(null);
   const [resetPinStaff, setResetPinStaff] = useState<AdminPartnerStaff | null>(null);
   const [renameStaff, setRenameStaff] = useState<AdminPartnerStaff | null>(null);
   const [confirmRemoveDeviceStaff, setConfirmRemoveDeviceStaff] = useState<AdminPartnerStaff | null>(null);
@@ -172,6 +174,11 @@ export function StaffSection({ partnerId }: StaffSectionProps) {
                     </td>
                     <td className="py-space-sm px-space-sm text-right">
                       <div className="inline-flex gap-space-xs justify-end flex-wrap">
+                        {staff.active ? (
+                          <Button variant="ghost" size="md" onClick={() => setPairingStaff(staff)}>
+                            {PARTNERS_COPY.staff.pairingAction}
+                          </Button>
+                        ) : null}
                         <Button variant="ghost" size="md" onClick={() => setResetPinStaff(staff)}>
                           {PARTNERS_COPY.staff.resetPinAction}
                         </Button>
@@ -205,6 +212,14 @@ export function StaffSection({ partnerId }: StaffSectionProps) {
         partnerId={partnerId}
         onClose={() => setCreateDialogOpen(false)}
       />
+
+      {pairingStaff ? (
+        <StaffPairingDialog
+          open={pairingStaff !== null}
+          staff={pairingStaff}
+          onClose={() => setPairingStaff(null)}
+        />
+      ) : null}
 
       {resetPinStaff ? (
         <StaffResetPinDialog

@@ -24,6 +24,7 @@ test('staff logs in with PIN and redeems a voucher by manual code', async ({ pag
   const seed = seedFor(readSeed<PartnerSeed>(PARTNER_SEED_FILE), testInfo.project.name);
 
   await page.goto('/login');
+  await page.getByTestId('manual-staff-id-toggle').click();
   await page.getByLabel(LOGIN_COPY.staffIdLabel).fill(seed.staffId);
   await page.getByLabel(LOGIN_COPY.pinLabel).fill(seed.staffPin);
   await page.getByRole('button', { name: LOGIN_COPY.submit }).click();
