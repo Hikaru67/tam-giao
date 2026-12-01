@@ -34,6 +34,16 @@ export const MATCHING_COPY = {
     emptyDescription: 'Không tìm thấy cặp ghép đôi nào với bộ lọc đã chọn.',
     endOfList: 'Đã hiển thị toàn bộ danh sách.',
     acceptedBadge: 'Đã đồng ý',
+    remaining: {
+      days: (days: number, hours: number) =>
+        hours > 0 ? `còn ${days} ngày ${hours} giờ` : `còn ${days} ngày`,
+      hours: (hours: number, minutes: number) =>
+        minutes > 0 ? `còn ${hours} giờ ${minutes} phút` : `còn ${hours} giờ`,
+      minutes: (minutes: number) => `còn ${minutes} phút`,
+      expired: 'đã quá hạn',
+    },
+    copyUserId: (name: string) => `Sao chép mã người dùng ${name}`,
+    copiedUserId: 'Đã sao chép mã người dùng',
   },
   education: {
     high_school: 'THPT',
