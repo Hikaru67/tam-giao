@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { problem, TEST_API_URL } from '@tamgiao/api-client/mocks';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { KYC_COPY } from '../../features/kyc/copy';
+import { formatDateTime } from '../../features/kyc/format';
 import { KYC_QUERY_KEYS, KYC_QUEUE_PAGE_SIZE } from '../../features/kyc/kyc-api';
 import {
   allStepsPassed,
@@ -12,6 +13,8 @@ import {
   kycDetail,
   kycQueueHandler,
   kycQueueItem,
+  kycSummary,
+  kycSummaryHandler,
   OTHER_ADMIN_ID,
   SUBMISSION_ID_1,
   SUBMISSION_ID_2,
@@ -26,6 +29,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   server.resetHandlers();
 });
 
@@ -95,8 +99,8 @@ describe('KycPage', () => {
     await screen.findByText('Lan có cờ');
     expect(screen.getByText(KYC_COPY.queue.flagCount(2))).toBeTruthy();
 
-    const statusSelect = screen.getByLabelText(KYC_COPY.queue.statusFilterLabel);
-    fireEvent.change(statusSelect, { target: { value: 'moreInfo' } });
+    const moreInfoTab = screen.getByRole('tab', { name: /Chờ bổ sung/ });
+    fireEvent.click(moreInfoTab);
 
     await waitFor(() => {
       expect(capturedUrls.some((u) => u.searchParams.get('status') === 'NEEDS_MORE_INFO')).toBe(true);
@@ -564,5 +568,135 @@ describe('KycPage', () => {
       }),
     ).toBeNull();
     expect(screen.getByRole('button', { name: KYC_COPY.decisions.assign })).toBeTruthy();
+  });
+
+  it('FE-S7-07: tab trạng thái hiện số đếm từ summary (ẩn khi chưa có data), bấm tab "Chờ bổ sung" gọi status=NEEDS_MORE_INFO', async () => {
+    const capturedUrls: URL[] = [];
+    let resolveSummary: (() => void) | undefined;
+    const summaryGate = new Promise<void>((resolve) => {
+      resolveSummary = resolve;
+    });
+
+    server.use(
+      meHandler(adminMe('REVIEWER')),
+      kycQueueHandler(
+        {
+          first: {
+            items: [kycQueueItem({ id: SUBMISSION_ID_1, fullName: 'Nguyễn Thị Lan' })],
+            nextCursor: null,
+          },
+        },
+        (url) => capturedUrls.push(url),
+      ),
+      http.get(`${TEST_API_URL}/admin/kyc/summary`, async () => {
+        await summaryGate;
+        return HttpResponse.json(kycSummary({ pending: 5, needsMoreInfo: 2, approved: 8, rejected: 1 }));
+      }),
+    );
+
+    await renderApp('/kyc', { token: 'valid-token' });
+    await screen.findByText('Nguyễn Thị Lan');
+
+    const tablist = screen.getByRole('tablist', { name: KYC_COPY.queue.tabsLabel });
+    const pendingTab = within(tablist).getByRole('tab', { name: 'Đang chờ xử lý' });
+    expect(pendingTab.getAttribute('aria-selected')).toBe('true');
+    expect(pendingTab.textContent).toBe('Đang chờ xử lý');
+
+    resolveSummary?.();
+
+    await waitFor(() => {
+      expect(pendingTab.textContent).toContain('5');
+    });
+    expect(pendingTab.getAttribute('aria-label')).toBe(KYC_COPY.queue.tabCount('Đang chờ xử lý', 5));
+
+    const moreInfoTab = within(tablist).getByRole('tab', {
+      name: KYC_COPY.queue.tabCount('Chờ bổ sung', 2),
+    });
+    expect(moreInfoTab.textContent).toContain('2');
+    expect(
+      within(tablist).getByRole('tab', { name: KYC_COPY.queue.tabCount('Đã duyệt', 8) }).textContent,
+    ).toContain('8');
+    expect(
+      within(tablist).getByRole('tab', { name: KYC_COPY.queue.tabCount('Đã từ chối', 1) }).textContent,
+    ).toContain('1');
+
+    fireEvent.click(moreInfoTab);
+    expect(moreInfoTab.getAttribute('aria-selected')).toBe('true');
+    expect(pendingTab.getAttribute('aria-selected')).toBe('false');
+
+    await waitFor(() => {
+      expect(capturedUrls.some((u) => u.searchParams.get('status') === 'NEEDS_MORE_INFO')).toBe(true);
+    });
+  });
+
+  it('FE-S7-07: thẻ hàng chờ hiện avatar chữ cái đầu, "Đã chờ …" với title giờ nộp; tab Đã duyệt giữ "Nộp lúc …"', async () => {
+    const fixedNow = new Date('2026-12-01T07:00:00.000Z');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(fixedNow);
+
+    const submitted3h10mAgo = new Date(fixedNow.getTime() - (3 * 60 + 10) * 60_000).toISOString();
+    const submitted45mAgo = new Date(fixedNow.getTime() - 45 * 60_000).toISOString();
+    const approvedSubmittedAt = new Date(fixedNow.getTime() - 2 * 24 * 60 * 60_000).toISOString();
+
+    const pendingItems = [
+      kycQueueItem({
+        id: SUBMISSION_ID_1,
+        fullName: 'Nguyễn Thị Lan',
+        occupation: 'Kế toán',
+        submittedAt: submitted3h10mAgo,
+      }),
+      kycQueueItem({
+        id: SUBMISSION_ID_2,
+        fullName: null,
+        occupation: null,
+        submittedAt: submitted45mAgo,
+      }),
+    ];
+    const approvedItems = [
+      kycQueueItem({
+        id: SUBMISSION_ID_3,
+        status: 'APPROVED',
+        fullName: 'Trần Văn An',
+        submittedAt: approvedSubmittedAt,
+      }),
+    ];
+
+    server.use(
+      meHandler(adminMe('REVIEWER')),
+      kycSummaryHandler({ pending: 2, needsMoreInfo: 0, approved: 1, rejected: 0 }),
+      http.get(`${TEST_API_URL}/admin/kyc/submissions`, ({ request }) => {
+        const status = new URL(request.url).searchParams.get('status');
+        if (status === 'APPROVED') {
+          return HttpResponse.json({ items: approvedItems, nextCursor: null });
+        }
+        return HttpResponse.json({ items: pendingItems, nextCursor: null });
+      }),
+    );
+
+    await renderApp('/kyc', { token: 'valid-token' });
+
+    const firstLink = await screen.findByRole('link', { name: /Nguyễn Thị Lan/ });
+    const avatar1 = within(firstLink).getByText('L');
+    expect(avatar1.className).toContain('bg-primary-fixed');
+    expect(avatar1.className).toContain('text-on-primary-fixed');
+    expect(avatar1.className).toContain('rounded-full');
+
+    const waiting1 = within(firstLink).getByText(KYC_COPY.queue.waiting.label('3 giờ'));
+    expect(waiting1.getAttribute('title')).toBe(formatDateTime(submitted3h10mAgo));
+
+    const secondLink = screen.getByRole('link', { name: new RegExp(KYC_COPY.queue.noName) });
+    expect(within(secondLink).getByText('?')).toBeTruthy();
+    const waiting2 = within(secondLink).getByText(KYC_COPY.queue.waiting.label('45 phút'));
+    expect(waiting2.getAttribute('title')).toBe(formatDateTime(submitted45mAgo));
+
+    const approvedTab = screen.getByRole('tab', { name: /Đã duyệt/ });
+    fireEvent.click(approvedTab);
+
+    const approvedLink = await screen.findByRole('link', { name: /Trần Văn An/ });
+    expect(within(approvedLink).getByText('A')).toBeTruthy();
+    expect(
+      within(approvedLink).getByText(`${KYC_COPY.queue.submittedAt} ${formatDateTime(approvedSubmittedAt)}`),
+    ).toBeTruthy();
+    expect(within(approvedLink).queryByText(/Đã chờ/)).toBeNull();
   });
 });

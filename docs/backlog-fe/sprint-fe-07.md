@@ -209,7 +209,7 @@ ID thô chiếm chỗ.
 
 | Module | Lớp | Ưu tiên | Ước lượng | Phụ thuộc | Song song với | Trạng thái |
 |---|---|---|---|---|---|---|
-| admin | presentation | P1 | 1.5d | BE-S8-01, FE-S3-06 | FE-S7-04, FE-S7-05 | TODO |
+| admin | presentation | P1 | 1.5d | BE-S8-01, FE-S3-06 | FE-S7-04, FE-S7-05 | DONE |
 
 **Mục tiêu:** Hàng chờ hiện là danh sách chữ + dropdown trạng thái. Thiết kế `web_admin_th_m_nh_ekyc…` có thẻ hồ sơ với
 ảnh, tuổi, thời gian chờ, badge cảnh báo và tab kèm số đếm, giúp chuyên viên chọn hồ sơ ưu tiên nhanh.
