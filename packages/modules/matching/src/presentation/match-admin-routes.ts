@@ -3,6 +3,7 @@ import {
   matchesBoardQuerySchema,
   proposeMatchBodySchema,
   type AdminCandidateListResponse,
+  type MatchAdminSummaryDto,
   type MatchesBoardResponse,
   type ProposeMatchResponse,
 } from '@tamgiao/contracts';
@@ -18,6 +19,10 @@ import { domainError } from '@tamgiao/kernel';
 import { Hono } from 'hono';
 import type { MatchBoardCursor } from '../application/ports/match-board-query.js';
 import type { ProposeMatch } from '../application/propose-match.js';
+import type {
+  GetMatchAdminSummary,
+  MatchAdminSummaryView,
+} from '../application/queries/get-match-admin-summary.js';
 import type { GetMatchesBoard } from '../application/queries/get-matches-board.js';
 import type { ListCandidates } from '../application/queries/list-candidates.js';
 import { snapshotToScoreDto, toPhotoDto, toScoreDto } from './match-dto-mappers.js';
@@ -26,6 +31,7 @@ export interface MatchAdminRoutesDeps {
   readonly proposeMatch: ProposeMatch;
   readonly listCandidates: ListCandidates;
   readonly getMatchesBoard: GetMatchesBoard;
+  readonly getMatchAdminSummary: GetMatchAdminSummary;
   readonly requireAdmin: RequireAdmin;
 }
 
@@ -113,6 +119,19 @@ export function createMatchAdminRoutes(deps: MatchAdminRoutesDeps): Hono<AppEnv>
       201,
     );
   });
+
+  routes.get('/admin/matches/summary', admin, async (c) =>
+    sendResult(
+      c,
+      (await deps.getMatchAdminSummary.execute()).map((v: MatchAdminSummaryView): MatchAdminSummaryDto => ({
+        offered: v.offered,
+        awaitingResponse: v.awaitingResponse,
+        dating: v.dating,
+        met: v.met,
+        expiringSoon: v.expiringSoon,
+      })),
+    ),
+  );
 
   routes.get('/admin/matches', admin, async (c) => {
     const query = parseQuery(c, matchesBoardQuerySchema);

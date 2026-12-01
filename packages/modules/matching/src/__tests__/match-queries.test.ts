@@ -311,6 +311,7 @@ describe('query admin', () => {
         seen.push({ statuses: filter.statuses, cursor, limit });
         return rows.slice(0, limit);
       },
+      summarize: () => Promise.reject(new Error('không dùng trong test này')),
     };
     const profiles = new FakeMatchDisplayDirectory();
     profiles.add(displayProfile(u1, { fullName: 'Lê An' }));

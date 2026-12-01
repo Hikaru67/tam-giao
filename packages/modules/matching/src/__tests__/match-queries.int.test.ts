@@ -1,3 +1,9 @@
+import {
+  DATING_DAYS,
+  OFFER_EXPIRY_REMINDER_HOURS,
+  OFFER_TTL_HOURS,
+  RESPONSE_TTL_HOURS,
+} from '@tamgiao/contracts/constants';
 import { createDatabase, DrizzleUnitOfWork, OutboxWriter, type Database } from '@tamgiao/db';
 import { FakeClock, fail, newId, ok } from '@tamgiao/kernel';
 import { resetDatabase, testDatabaseUrl } from '@tamgiao/testing';
@@ -278,5 +284,57 @@ describe('GetMatchesBoard (Postgres)', () => {
       [declined.id, 'DECLINED', null],
     ]);
     expect(res.isOk() && res.value.nextCursor).toBeNull();
+  });
+});
+
+describe('GetMatchAdminSummary (Postgres)', () => {
+  it('đếm đúng 4 trạng thái mở + biên expiringSoon (bỏ DATING và match đã đóng)', async () => {
+    const DAY = 24 * HOUR;
+    const reminderMs = OFFER_EXPIRY_REMINDER_HOURS * HOUR;
+    const offerTtlMs = OFFER_TTL_HOURS * HOUR;
+    const responseTtlMs = RESPONSE_TTL_HOURS * HOUR;
+
+    // OFFERED đúng biên now + 2h (tính) và now + 2h + 1ms (không tính) và đúng now (không tính).
+    await seedMatch(newId(), newId(), new Date(NOW.getTime() - offerTtlMs + reminderMs));
+    await seedMatch(newId(), newId(), new Date(NOW.getTime() - offerTtlMs + reminderMs + 1));
+    await seedMatch(newId(), newId(), new Date(NOW.getTime() - offerTtlMs));
+
+    // AWAITING_RESPONSE trong (now, now + 2h] (tính).
+    await seedMatch(newId(), newId(), new Date(NOW.getTime() - 25 * HOUR), (m) => {
+      const acceptedAt = new Date(NOW.getTime() - responseTtlMs + HOUR);
+      if (m.accept(m.participants[0], acceptedAt).isErr()) throw new Error('accept');
+    });
+
+    // DATING sắp hết hạn 14 ngày trong 1h tới → không tính expiringSoon, tính dating.
+    await seedMatch(newId(), newId(), new Date(NOW.getTime() - DATING_DAYS * DAY), (m) => {
+      const start = new Date(NOW.getTime() - DATING_DAYS * DAY + HOUR);
+      if (m.accept(m.participants[0], start).isErr() || m.accept(m.participants[1], start).isErr()) {
+        throw new Error('dating');
+      }
+    });
+
+    // MET.
+    await seedMatch(newId(), newId(), new Date(NOW.getTime() - 5 * DAY), (m) => {
+      const start = new Date(NOW.getTime() - 5 * DAY);
+      if (
+        m.accept(m.participants[0], start).isErr() ||
+        m.accept(m.participants[1], start).isErr() ||
+        m.markMet(NOW).isErr()
+      ) {
+        throw new Error('met');
+      }
+    });
+
+    // Đã đóng → không tính.
+    await seedMatch(newId(), newId(), NOW, (m) => void m.decline(m.participants[0], null, NOW));
+
+    const res = await queries.getMatchAdminSummary.execute();
+    expect(res.isOk() && res.value).toEqual({
+      offered: 3,
+      awaitingResponse: 1,
+      dating: 1,
+      met: 1,
+      expiringSoon: 2,
+    });
   });
 });

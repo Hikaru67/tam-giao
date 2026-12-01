@@ -16,9 +16,17 @@ import type { ApplicantDirectory, ApplicantSummary } from '../application/ports/
 import type { ApplicantProfileReader } from '../application/ports/applicant-profile-reader.js';
 import type { PaymentStatusReader } from '../application/ports/payment-status-reader.js';
 import type {
+  KycQueueCursor,
+  KycQueueFilter,
+  KycQueueRow,
+  KycQueueSummaryRow,
+  KycReviewQueue,
+} from '../application/ports/kyc-review-queue.js';
+import type {
   KycSaveError,
   KycSubmissionRepository,
 } from '../application/ports/kyc-submission-repository.js';
+import { ekycFlags } from '../domain/ekyc-flags.js';
 import { KycSubmission, type KycSubmissionState } from '../domain/kyc-submission.js';
 
 /** Repository in-memory mô phỏng 2 ràng buộc unique của DB (`user_id`, số CCCD). */
@@ -146,5 +154,65 @@ export class RecordingAuditLogger implements AuditLogger {
     const entry = b ?? (a as AuditLogInput);
     this.entries.push(entry);
     return ok();
+  }
+}
+
+/** Hàng chờ in-memory dùng chung `InMemoryKycSubmissionRepository` (search + summarize). */
+export class InMemoryKycReviewQueue implements KycReviewQueue {
+  constructor(private readonly repo: InMemoryKycSubmissionRepository) {}
+
+  async search(
+    _tx: Tx,
+    filter: KycQueueFilter,
+    cursor: KycQueueCursor | null,
+    limit: number,
+  ): Promise<readonly KycQueueRow[]> {
+    const key = (r: { submittedAt: Date; id: string }) => `${r.submittedAt.toISOString()}|${r.id}`;
+    return [...this.repo.rows.values()]
+      .filter((s) => s.submittedAt !== null && s.status !== 'DRAFT' && filter.statuses.includes(s.status))
+      .filter(
+        (s) => filter.flagged === undefined || ekycFlags(s.ekycAssessment).length > 0 === filter.flagged,
+      )
+      .filter((s) => filter.userIds === undefined || filter.userIds.includes(s.userId))
+      .map((s): KycQueueRow => ({
+        id: s.id,
+        userId: s.userId,
+        status: s.status,
+        steps: s.steps,
+        ekycAssessment: s.ekycAssessment,
+        reviewerId: s.reviewerId,
+        submittedAt: s.submittedAt ?? s.createdAt,
+        updatedAt: s.updatedAt,
+      }))
+      .filter((r) => cursor === null || key(r) > key(cursor))
+      .sort((a, b) => (key(a) < key(b) ? -1 : 1))
+      .slice(0, limit);
+  }
+
+  async summarize(_tx: Tx): Promise<KycQueueSummaryRow> {
+    let pending = 0;
+    let needsMoreInfo = 0;
+    let approved = 0;
+    let rejected = 0;
+    let oldestPendingSubmittedAt: Date | null = null;
+    for (const s of this.repo.rows.values()) {
+      if (s.status === 'DRAFT') continue;
+      if (s.status === 'SUBMITTED' || s.status === 'UNDER_REVIEW') {
+        pending += 1;
+        if (
+          s.submittedAt !== null &&
+          (oldestPendingSubmittedAt === null || s.submittedAt.getTime() < oldestPendingSubmittedAt.getTime())
+        ) {
+          oldestPendingSubmittedAt = s.submittedAt;
+        }
+      } else if (s.status === 'NEEDS_MORE_INFO') {
+        needsMoreInfo += 1;
+      } else if (s.status === 'APPROVED') {
+        approved += 1;
+      } else if (s.status === 'REJECTED') {
+        rejected += 1;
+      }
+    }
+    return { pending, needsMoreInfo, approved, rejected, oldestPendingSubmittedAt };
   }
 }

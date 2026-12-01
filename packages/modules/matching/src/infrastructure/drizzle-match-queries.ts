@@ -6,8 +6,14 @@ import type {
   MatchBoardFilter,
   MatchBoardQuery,
   MatchBoardRow,
+  MatchBoardSummaryRow,
 } from '../application/ports/match-board-query.js';
-import { MATCH_STATUSES, type MatchScoreSnapshot, type MatchStatus } from '../domain/match.js';
+import {
+  MATCH_STATUSES,
+  OPEN_MATCH_STATUSES,
+  type MatchScoreSnapshot,
+  type MatchStatus,
+} from '../domain/match.js';
 import { matches } from './schema-matches.js';
 
 const isStatus = (v: string): v is MatchStatus => (MATCH_STATUSES as readonly string[]).includes(v);
@@ -87,5 +93,30 @@ export class DrizzleMatchBoardQuery implements MatchBoardQuery {
         createdBy: r.createdBy,
       };
     });
+  }
+
+  async summarize(tx: Tx, expiringBefore: Date, now: Date): Promise<MatchBoardSummaryRow> {
+    const nowIso = now.toISOString();
+    const expiringBeforeIso = expiringBefore.toISOString();
+    const [row] = await asDbTx(tx)
+      .select({
+        offered: sql<number>`(count(*) filter (where ${matches.status} = 'OFFERED'))::int`,
+        awaitingResponse: sql<number>`(count(*) filter (where ${matches.status} = 'AWAITING_RESPONSE'))::int`,
+        dating: sql<number>`(count(*) filter (where ${matches.status} = 'DATING'))::int`,
+        met: sql<number>`(count(*) filter (where ${matches.status} = 'MET'))::int`,
+        expiringSoon: sql<number>`(count(*) filter (where ${matches.status} in ('OFFERED', 'AWAITING_RESPONSE') and ${matches.expiresAt} is not null and ${matches.expiresAt} > ${nowIso}::timestamptz and ${matches.expiresAt} <= ${expiringBeforeIso}::timestamptz))::int`,
+      })
+      .from(matches)
+      .where(inArray(matches.status, [...OPEN_MATCH_STATUSES]));
+    if (row === undefined) {
+      throw new Error('matching.matches: summarize không trả dòng nào');
+    }
+    return {
+      offered: row.offered,
+      awaitingResponse: row.awaitingResponse,
+      dating: row.dating,
+      met: row.met,
+      expiringSoon: row.expiringSoon,
+    };
   }
 }

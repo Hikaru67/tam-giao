@@ -46,3 +46,14 @@ export const proposeMatchResponseSchema = z.object({
   expiresAt: z.iso.datetime(),
 });
 export type ProposeMatchResponse = z.infer<typeof proposeMatchResponseSchema>;
+
+/** `GET /admin/matches/summary` (cùng permission với `GET /admin/matches`) — BE-S8-01. */
+export const matchAdminSummarySchema = z.object({
+  offered: z.number().int().min(0),
+  awaitingResponse: z.number().int().min(0),
+  dating: z.number().int().min(0),
+  met: z.number().int().min(0),
+  /** OFFERED hoặc AWAITING_RESPONSE có `expires_at` trong (now, now + OFFER_EXPIRY_REMINDER_HOURS]. */
+  expiringSoon: z.number().int().min(0),
+});
+export type MatchAdminSummaryDto = z.infer<typeof matchAdminSummarySchema>;

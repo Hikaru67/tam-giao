@@ -4,6 +4,7 @@ import {
   adminMeResponseSchema,
   kycAdminDecisionResponseSchema,
   kycAdminDetailResponseSchema,
+  kycAdminSummarySchema,
   kycQueueResponseSchema,
   problemSchema,
 } from '@tamgiao/contracts';
@@ -250,6 +251,7 @@ describe('phân quyền /admin/kyc', () => {
   it('chưa đăng nhập → 401, MATCHMAKER (thiếu kyc:review / kyc:decide) → 403, REVIEWER → 200', async () => {
     const { id } = await seed({ ready: true });
     const routes: [string, string, unknown?][] = [
+      ['GET', '/admin/kyc/summary'],
       ['GET', '/admin/kyc/submissions'],
       ['GET', `/admin/kyc/submissions/${id}`],
       ['POST', `/admin/kyc/submissions/${id}/assign`],
@@ -267,6 +269,7 @@ describe('phân quyền /admin/kyc', () => {
     }
     expect(await auditRows()).toEqual([]);
 
+    expect((await call('GET', '/admin/kyc/summary', 'reviewer')).status).toBe(200);
     expect((await call('GET', '/admin/kyc/submissions', 'reviewer')).status).toBe(200);
     expect((await call('GET', `/admin/kyc/submissions/${id}`, 'reviewer')).status).toBe(200);
     expect((await call('POST', `/admin/kyc/submissions/${id}/approve`, 'reviewer')).status).toBe(200);
@@ -501,5 +504,52 @@ describe('quyết định', () => {
     );
     expect(rows[0]?.status).toBe('UNDER_REVIEW');
     expect(await outboxRows()).toEqual([]);
+  });
+});
+
+describe('GET /admin/kyc/summary (tổng hợp admin, Postgres)', () => {
+  it('AC1 + AC4: đếm đúng từng trạng thái (bỏ DRAFT), oldestPendingSubmittedAt, không ghi audit', async () => {
+    const emptyRes = await call('GET', '/admin/kyc/summary', 'reviewer');
+    expect(emptyRes.status).toBe(200);
+    expect(kycAdminSummarySchema.parse(await emptyRes.json())).toEqual({
+      pending: 0,
+      needsMoreInfo: 0,
+      approved: 0,
+      rejected: 0,
+      oldestPendingSubmittedAt: null,
+    });
+
+    // Seed một hồ sơ DRAFT trực tiếp (chưa nộp) — không được tính vào summary.
+    const draftUserId = newId<'User'>();
+    const draft = KycSubmission.start({ id: newId<'KycSubmission'>(), userId: draftUserId }, clock.now());
+    await uow.run((tx: Tx) => repo.save(tx, draft));
+
+    const earliest = new Date('2026-11-16T02:00:00.000Z');
+    const later = new Date('2026-11-17T04:00:00.000Z');
+    await seed({ submittedAt: later }); // SUBMITTED
+    await seed({ submittedAt: earliest, ready: true }); // UNDER_REVIEW (sớm nhất)
+
+    const moreInfo = await seed({ submittedAt: new Date('2026-11-15T01:00:00.000Z'), ready: true });
+    await call('POST', `/admin/kyc/submissions/${moreInfo.id}/request-more-info`, 'reviewer', {
+      items: ['SELFIE'],
+    });
+
+    const approved = await seed({ submittedAt: new Date('2026-11-14T01:00:00.000Z'), ready: true });
+    await call('POST', `/admin/kyc/submissions/${approved.id}/approve`, 'reviewer');
+
+    const rejected = await seed({ submittedAt: new Date('2026-11-13T01:00:00.000Z'), ready: true });
+    await call('POST', `/admin/kyc/submissions/${rejected.id}/reject`, 'reviewer', { code: 'FACE_MISMATCH' });
+
+    const auditCountBefore = (await auditRows()).length;
+    const res = await call('GET', '/admin/kyc/summary', 'reviewer');
+    expect(res.status).toBe(200);
+    expect(kycAdminSummarySchema.parse(await res.json())).toEqual({
+      pending: 2,
+      needsMoreInfo: 1,
+      approved: 1,
+      rejected: 1,
+      oldestPendingSubmittedAt: earliest.toISOString(),
+    });
+    expect(await auditRows()).toHaveLength(auditCountBefore);
   });
 });

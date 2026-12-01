@@ -22,6 +22,8 @@ import type {
   ReportQueue,
   ReportQueueFilter,
   ReportQueuePageRows,
+  ReportQueueRow,
+  ReportQueueSummaryRow,
 } from '../application/ports/report-queue.js';
 import type { ReportRepository } from '../application/ports/report-repository.js';
 import type { UserBanRepository } from '../application/ports/user-ban-repository.js';
@@ -164,14 +166,70 @@ export class RecordingAuditLogger implements AuditLogger {
   }
 }
 
-/** `ReportQueue` giả: trả dữ liệu dựng sẵn, ghi lại filter. */
+/** `ReportQueue` giả: trả dữ liệu dựng sẵn, ghi lại filter / thời điểm summarize. */
 export class FakeReportQueue implements ReportQueue {
   result: ReportQueuePageRows = { rows: [], total: 0 };
+  summary: ReportQueueSummaryRow = { open: 0, inReview: 0, urgentOpen: 0, overdue: 0, nextDueAt: null };
   readonly filters: ReportQueueFilter[] = [];
+  readonly summaryCalls: Date[] = [];
 
   async list(_tx: Tx, filter: ReportQueueFilter): Promise<ReportQueuePageRows> {
     this.filters.push(filter);
     return this.result;
+  }
+
+  async summarize(_tx: Tx, now: Date): Promise<ReportQueueSummaryRow> {
+    this.summaryCalls.push(now);
+    return this.summary;
+  }
+}
+
+/** `ReportQueue` in-memory đọc trực tiếp từ `InMemoryReportRepository` (BE-S8-01). */
+export class InMemoryReportQueue implements ReportQueue {
+  constructor(private readonly repo: InMemoryReportRepository) {}
+
+  async list(_tx: Tx, filter: ReportQueueFilter): Promise<ReportQueuePageRows> {
+    const matched = [...this.repo.states.values()].filter((r) => filter.statuses.includes(r.status));
+    return {
+      total: matched.length,
+      rows: matched.slice(filter.offset, filter.offset + filter.limit).map((r): ReportQueueRow => ({
+        reportId: r.id,
+        reporterId: r.reporterId,
+        reportedUserId: r.reportedUserId,
+        matchId: r.matchId,
+        category: r.category,
+        severity: r.severity,
+        status: r.status,
+        urgent: r.urgent,
+        dueAt: r.dueAt,
+        handledBy: r.handledBy,
+        createdAt: r.createdAt,
+      })),
+    };
+  }
+
+  async summarize(_tx: Tx, now: Date): Promise<ReportQueueSummaryRow> {
+    let open = 0;
+    let inReview = 0;
+    let urgentOpen = 0;
+    let overdue = 0;
+    let nextDueAt: Date | null = null;
+    const nowMs = now.getTime();
+
+    for (const r of this.repo.states.values()) {
+      if (r.status === 'OPEN') open += 1;
+      else if (r.status === 'IN_REVIEW') inReview += 1;
+      else continue;
+
+      if (r.urgent) urgentOpen += 1;
+      if (r.dueAt !== null) {
+        if (r.dueAt.getTime() <= nowMs) overdue += 1;
+        if (nextDueAt === null || r.dueAt.getTime() < nextDueAt.getTime()) {
+          nextDueAt = r.dueAt;
+        }
+      }
+    }
+    return { open, inReview, urgentOpen, overdue, nextDueAt };
   }
 }
 
